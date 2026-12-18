@@ -14,9 +14,9 @@ every version of each figure, so a reviewer can compare, comment and choose.
 Python 3.12 or newer.
 
 ```
-pip install git+https://github.com/alvaro-alvarez-redondo/lienzo@v0.1.7
+pip install git+https://github.com/whowasalvaro/lienzo@v0.1.8
 # or, in a uv project:
-uv add git+https://github.com/alvaro-alvarez-redondo/lienzo --tag v0.1.7
+uv add git+https://github.com/whowasalvaro/lienzo --tag v0.1.8
 ```
 
 ## Layers
