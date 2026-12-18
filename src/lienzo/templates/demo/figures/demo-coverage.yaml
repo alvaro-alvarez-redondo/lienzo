@@ -1,0 +1,13 @@
+id: demo-coverage
+work: demo
+status: draft
+title: Years with a value, by unit (synthetic)
+message: Demonstration of the pipeline on synthetic data; it shows nothing.
+caption: >
+  Synthetic data. Each cell marks a unit-year with a value for at least one category.
+  Built to test the engine end to end; replace with a real input before any use.
+manuscript: Figure 1
+inputs: [synthetic_demo]
+output: null
+width: two_column
+height_mm: 60

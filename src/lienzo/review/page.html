@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Figure review</title>
+<!-- T188: written anew on the Human Interface Guidelines (design note: docs/review_page_design-26_12_15a-en.md).
+     Self-contained: system fonts, no web resources, works from file:// and from `tg review`. -->
+<style>
+/* ---------- tokens: semantic colours, light and dark (every text pair WCAG AA, checked in the design note) ---- */
+:root {
+  color-scheme: light dark;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  --label: #1D1D1F; --label-2: #5F5F64; --label-3: #8A8A8E;
+  --window: #F5F5F7; --content: #FFFFFF; --field: #FFFFFF;
+  --fill: #EBEBEF; --fill-hover: #E0E0E5;
+  --separator: #D8D8DD; --separator-strong: #B9B9BF;
+  --bar: rgba(245, 245, 247, .80); --sidebar: rgba(236, 236, 240, .88);
+  --accent: #0066CC; --accent-fill: #0071E3; --on-accent: #FFFFFF; --accent-soft: #DDEBFA;
+  --red: #C4001A; --red-soft: #FBE3E3; --green: #1B7A35; --green-soft: #E3F5E8;
+  --preferred: #9A5B00; --region: #C8321F;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 6px 20px rgba(0, 0, 0, .06);
+  --bar-h: 40px; --sidebar-w: 216px; --inspector-w: 380px; --r: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: #F5F5F7; --label-2: #AEAEB2; --label-3: #8E8E93;
+    --window: #161617; --content: #1F1F21; --field: #262628;
+    --fill: #2C2C2F; --fill-hover: #3A3A3E;
+    --separator: #38383C; --separator-strong: #54545A;
+    --bar: rgba(22, 22, 23, .80); --sidebar: rgba(30, 30, 32, .90);
+    --accent: #5AA9FF; --accent-fill: #0A6FDB; --accent-soft: #1B2C40;
+    --red: #FF6B61; --red-soft: #3D2222; --green: #4CD964; --green-soft: #1E3524;
+    --preferred: #FFB340; --shadow: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root { --separator: var(--separator-strong); --bar: var(--window); --sidebar: var(--window); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 14px/1.45 var(--font); color: var(--label); background: var(--window); }
+h1, h2, h3, h4, p { margin: 0; }
+code, .hex { font-family: var(--mono); font-size: .92em; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.secondary, .eyebrow, .hint { color: var(--label-2); }
+.eyebrow { font-size: 12px; }
+.hint { font-size: 13px; }
+
+/* ---------- controls: 44 px hit targets, one prominent action per area ---------- */
+.btn { font: inherit; font-weight: 500; min-height: 44px; min-width: 44px; padding: 0 14px; display: inline-flex;
+       align-items: center; justify-content: center; gap: 6px; border: 1px solid transparent; border-radius: 9px;
+       background: var(--fill); color: var(--label); cursor: pointer; white-space: nowrap; transition: background .12s; }
+.btn:hover { background: var(--fill-hover); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.plain { background: transparent; }
+.btn.plain:hover { background: var(--fill); }
+.btn.prominent { background: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+.btn.prominent:hover { filter: brightness(1.08); }
+.btn.tinted { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.btn.destructive { color: var(--red); }
+.btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.btn.icon { padding: 0; width: 44px; }
+.seg { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 0; }
+.seg button { font: inherit; font-weight: 500; min-height: 44px; min-width: 88px; padding: 0 14px; border: 0; margin: 0;
+              background: transparent; color: var(--label); border-radius: 10px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--content); box-shadow: inset 0 0 0 1px var(--separator-strong); font-weight: 600; }
+select, input[type="text"], textarea { font: inherit; color: var(--label); background: var(--field);
+       border: 1px solid var(--separator-strong); border-radius: 9px; }
+select { min-height: 44px; padding: 0 10px; max-width: 100%; }
+input[type="text"] { min-height: 44px; padding: 0 12px; width: 100%; }
+textarea { width: 100%; min-height: 88px; max-height: 18em; padding: 9px 11px; resize: vertical; line-height: 1.45; }
+textarea.short { min-height: 60px; }
+.check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent-fill); }
+.field > label, .label { display: block; font-weight: 600; margin-bottom: 6px; }
+.field .sub { font-size: 12px; color: var(--label-2); margin: -4px 0 6px; }
+.card { background: var(--content); border: 1px solid var(--separator); border-radius: var(--r); padding: 14px 16px;
+        margin-bottom: 12px; box-shadow: var(--shadow); min-width: 0; }
+.card > h3 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+details.card > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600;
+                         margin: -14px -16px; padding: 0 16px; border-radius: var(--r); }
+details.card[open] > summary { margin-bottom: 4px; }
+.status { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status.ok { color: var(--green); }
+.status.error { color: var(--red); }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px;
+         border-radius: 999px; white-space: nowrap; }
+.badge.pass { background: var(--green-soft); color: var(--green); }
+.badge.fail { background: var(--red-soft); color: var(--red); }
+
+/* ---------- window toolbar: translucent bar above the content ---------- */
+.bar { height: var(--bar-h); display: flex; align-items: center; gap: 10px; padding: 0 6px 0 4px;
+       background: var(--bar); border-bottom: 1px solid var(--separator); }
+.bar .lead { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
+.bar h1 { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.bar .sub { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .ttl { min-width: 0; display: flex; align-items: baseline; gap: 8px; line-height: 1.2; }
+.bar .trail { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bar .states { min-width: 0; max-width: 40vw; }
+.bar .btn { min-height: 30px; height: 30px; min-width: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+.bar .btn.icon { width: 32px; padding: 0; }   /* T197: a 40 px bar; 30-32 px controls (above WCAG's 24 px minimum) */
+
+/* ---------- layout: sidebar · content ---------- */
+/* T197: the window does not scroll; the sidebar and the main pane each scroll on their own (T195 had joined them).
+   Every row is a fixed-size box: a 32 x 32 lead cell, centred by grid on both axes, holds the palette chip or the
+   figure label, so chips and labels share one centre line, and the selection fills the row's own box (T195). */
+html, body { height: 100%; }
+body { overflow: hidden; }
+.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: calc(100vh - var(--bar-h)); }
+.sidebar { min-width: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--sidebar);
+           border-right: 1px solid var(--separator); }
+.sidenav { padding: 4px 0 16px; }
+.sidebar .gh { height: 0; border-top: 1px solid var(--separator); margin: 6px 10px; }   /* T207: a line, no title */
+.sidebar .gh:first-child { border-top: 0; margin: 0; }
+.sidebar ul { list-style: none; margin: 0; padding: 0; }
+.row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center;
+       column-gap: 6px; height: 32px; margin: 1px 6px; padding: 0 8px 0 0; border-radius: 8px; color: var(--label);
+       font-size: 13px; text-decoration: none; }
+.row:hover { background: var(--fill); }
+.row[aria-current="page"] { background: var(--accent-fill); color: var(--on-accent); }
+.row .lead { display: grid; place-items: center; width: 32px; height: 32px; }
+.row .short { display: block; font-weight: 600; font-size: 12px; line-height: 1; white-space: nowrap;
+              transform: translate(var(--dx, 0px), var(--label-shift, 0px)); }   /* the ink centred: labelShift() */
+.row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .meta { display: inline-flex; align-items: center; font-size: 12px; }
+.ico { display: block; flex: 0 0 auto; }
+.star { display: inline-flex; vertical-align: -2px; }
+.row .star { color: var(--preferred); }
+.row[aria-current="page"] .star { color: inherit; }
+.mini { display: grid; grid-template-columns: repeat(4, 6px); width: 24px; height: 16px; border-radius: 4px; overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.mini i { display: block; }
+.app.rail { --sidebar-w: 53px; }   /* 52 px inside the 1 px border: the 40 px rows sit 6 px from each side */
+.app.rail .row { grid-template-columns: 40px; width: 40px; margin: 1px auto; padding: 0; column-gap: 0; }
+.app.rail .row .lead { width: 40px; }
+.app.rail .row .t { display: none; }
+.app.rail .row .meta { position: absolute; top: 1px; right: 2px; font-size: 10px; }
+.content { min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 40px; }
+.empty { color: var(--label-2); padding: 24px 0; }
+
+/* ---------- figure: main column · grip · inspector ---------- */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 16px var(--inspector-w); align-items: start; }
+.work.noinsp { grid-template-columns: minmax(0, 1fr); }
+.work.noinsp .grip, .work.noinsp .inspector { display: none; }
+.grip { position: relative; align-self: stretch; cursor: col-resize; touch-action: none; }
+.grip::before { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 1px; background: var(--separator); }
+.grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: -14px; right: -14px; }   /* 44 px hit area */
+.grip:hover::before, .grip:focus-visible::before { width: 3px; left: 6px; background: var(--accent); }
+.inspector { position: sticky; top: 0; max-height: calc(100vh - var(--bar-h) - 60px);   /* T207: the pane's padding */
+             overflow-y: auto; min-width: 0; padding: 2px 2px 8px; }
+.fhead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
+.title { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; margin-top: 2px; }
+.pref { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 10px; }
+.tools .grp { display: inline-flex; align-items: center; gap: 4px; }
+.zl { min-width: 64px; text-align: center; font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.versions { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 10px; margin: 0 -4px; }
+.vcard { position: relative; flex: 0 0 auto; width: 136px; padding: 6px; border-radius: 11px; border: 1px solid var(--separator);
+         background: var(--content); color: var(--label); font: inherit; text-align: left; cursor: pointer; }
+.vcard:hover { border-color: var(--separator-strong); }
+.vcard img { display: block; width: 100%; height: 78px; object-fit: contain; background: #FFFFFF; border-radius: 6px; }
+.vcard .vl { display: block; font-size: 12px; color: var(--label-2); margin-top: 5px; line-height: 1.3; }
+.vcard .tag { display: inline-block; font-size: 11px; font-weight: 600; margin-top: 4px; padding: 1px 7px; border-radius: 999px;
+              background: var(--accent-soft); color: var(--accent); }
+.vcard.shown { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); }
+.vcard.compared { border-color: var(--label-2); box-shadow: 0 0 0 2px var(--label-2); }
+.vcard .star { position: absolute; top: 5px; right: 6px; color: var(--preferred); filter: drop-shadow(0 0 2px var(--content)); }
+.vcard .star.default { opacity: .55; }
+.view { display: grid; gap: 12px; }
+.view.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pane { background: var(--content); border: 1px solid var(--separator); border-radius: var(--r); overflow: hidden; min-width: 0; }
+.pane .cap { font-size: 12px; color: var(--label-2); padding: 8px 12px; border-bottom: 1px solid var(--separator);
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage { position: relative; overflow: hidden; height: 60vh; min-height: 300px; background: #FFFFFF; user-select: none;
+         touch-action: pan-y; }   /* T222: one finger scrolls the page; two fingers zoom the figure (setupStage) */
+.stage.zoomed { cursor: grab; }
+.stage.dragging { cursor: grabbing; }
+.stage.marking { cursor: crosshair; touch-action: none; }   /* marking, a mode the button starts, takes one finger */
+.layer { position: absolute; left: 0; top: 0; }
+.layer img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.rbox { position: absolute; border: 2px solid var(--region); background: rgba(200, 50, 31, .08); pointer-events: none; }
+.rbox.temp { border-style: dashed; }
+.rbox b { position: absolute; left: -2px; top: -22px; padding: 1px 6px; font-size: 12px; color: #FFFFFF; background: var(--region);
+          border-radius: 4px 4px 0 0; }
+.caption { font-size: 13px; line-height: 1.5; }
+.regions { margin-top: 6px; }
+.region { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; align-items: start; margin-top: 10px; }
+.region .num { height: 30px; line-height: 30px; border-radius: 7px; text-align: center; font-weight: 700; color: #FFFFFF; background: var(--region); }
+.region .meta { font-size: 12px; color: var(--label-2); margin-top: 3px; }
+.notes { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
+.notes li { padding: 6px 0; border-top: 1px solid var(--separator); }
+.notes .who { display: block; font-size: 12px; color: var(--label-2); }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 6px 0 0; font-size: 13px; }
+.keys dt { white-space: nowrap; }
+.keys dd { margin: 0; color: var(--label-2); }
+kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--separator-strong);
+      border-bottom-width: 2px; background: var(--field); }
+
+/* ---------- colour proposals ---------- */
+.phead { margin-bottom: 16px; }
+.lede { font-size: 15px; margin-top: 4px; }
+.prow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.prow .spacer { flex: 1; }
+.about { font-size: 13px; color: var(--label-2); margin-top: 10px; max-width: 70em; }
+.sh { font-size: 17px; font-weight: 700; margin: 22px 0 10px; }
+.palhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.palhead h4 { font-size: 15px; font-weight: 700; }
+.palhead .pc { font-size: 12px; color: var(--label-2); }
+.wells { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.well { position: relative; width: 52px; min-height: 60px; padding: 5px 4px 3px; display: flex; flex-direction: column;
+        align-items: center; gap: 3px; border-radius: 10px; border: 1px solid var(--separator); background: var(--content);
+        color: var(--label-2); font: inherit; cursor: pointer; }
+.well:hover { border-color: var(--separator-strong); }
+.well .chip { width: 40px; height: 32px; border-radius: 7px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+.well .pos { font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.well[aria-pressed="true"] { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); color: var(--accent); }
+.well .dot { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%;
+             background: var(--accent-fill); border: 2px solid var(--content); }
+.pbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; margin-top: 10px; }
+.pleft { min-width: 0; display: grid; gap: 12px; align-content: start; }
+.well.edited .chip { background: linear-gradient(135deg, var(--c) 0 50%, var(--n) 50% 100%); }
+.editor { margin: 10px 0 12px; }
+.vars { display: flex; flex-wrap: wrap; gap: 6px; }
+.var { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 6px; border-radius: 9px;
+       border: 1px solid var(--separator); background: var(--content); color: var(--label); font: inherit; font-size: 12px;
+       cursor: pointer; }
+.var:hover { border-color: var(--separator-strong); }
+.var[aria-pressed="true"] { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); }
+.sw { display: inline-block; flex: 0 0 auto; width: 28px; height: 28px; border-radius: 6px; background: var(--c);
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); vertical-align: middle; }
+.proposed .sw { width: 20px; height: 20px; }
+.changes { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }   /* T223: the tuned build's changes */
+.changes li { padding: 6px 0; border-top: 1px solid var(--separator); }
+.changes .sw { width: 16px; height: 16px; vertical-align: -3px; border-radius: 4px; }
+.pickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; font-size: 13px; }
+.pick input[type="color"] { width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pex { min-width: 0; }
+.exbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.exbar .label { margin: 0; }
+.exbar select { flex: 1 1 14em; min-width: 0; }
+.exfig { background: #FFFFFF; border: 1px solid var(--separator); border-radius: 9px; padding: 8px; min-height: 120px; }
+.exfig svg, .exfig img { display: block; width: 100%; height: auto; }
+.from { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }   /* T207: Custom */
+.from select { min-height: 32px; }
+.exfig.placeholder { border: 2px dashed var(--orange, #C26A00); opacity: .7; }   /* T207 (11): engine colours stand in */
+p.placeholder { font-size: 12px; font-weight: 600; color: var(--orange, #C26A00); margin: 0 0 6px; }
+.hexin { display: inline-flex; align-items: center; gap: 6px; }   /* T207 (10): a colour typed as a hex code */
+.hexin input[type="text"] { width: 8.5em; min-height: 32px; font-variant-numeric: tabular-nums; }
+.hexin input[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.exnone { min-height: 120px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px;
+          border: 1px dashed var(--separator-strong); border-radius: 9px; color: var(--label-2); font-size: 13px; }
+.cinfo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.cinfo .big { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 9px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+.cinfo .what { line-height: 1.3; }
+.cinfo .what span { display: block; font-size: 12px; color: var(--label-2); }
+.colour-empty { min-height: 88px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px;
+                border: 1px dashed var(--separator-strong); border-radius: 9px; color: var(--label-2); font-size: 13px; }
+.clist { list-style: none; margin: 10px 0 0; padding: 0; }
+.clist li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; border-top: 1px solid var(--separator); padding-top: 4px; }
+.clist .go { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px;
+             background: transparent; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.clist .go:hover { background: var(--fill); }
+.clist .go i { width: 14px; height: 14px; border-radius: 3px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+.clist .txt { padding: 11px 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.checklist { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 13px; }
+.checklist li { padding: 4px 0; }
+.checklist .st { display: inline-block; min-width: 4.2em; font-weight: 600; }
+.checklist .fail { color: var(--red); }
+.checklist .info { color: var(--label-2); }
+.sources { font-size: 12px; color: var(--label-2); margin-top: 18px; max-width: 80em; overflow-wrap: anywhere; }
+
+/* ---------- dialogs ---------- */
+dialog { border: 0; border-radius: 14px; padding: 22px; width: min(440px, 92vw); background: var(--content); color: var(--label);
+         box-shadow: 0 24px 64px rgba(0, 0, 0, .32); }
+dialog::backdrop { background: rgba(0, 0, 0, .36); }
+dialog h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* ---------- narrower windows ---------- */
+@media (max-width: 1100px) {
+  .work, .work.noinsp { grid-template-columns: minmax(0, 1fr); }
+  .grip { display: none; }
+  .inspector { position: static; max-height: none; margin-top: 14px; }
+}
+@media (max-width: 1100px) { .pbody { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  body { overflow: auto; }
+  .app { height: auto; }
+  .sidebar { max-height: 40vh; overscroll-behavior-y: auto; }   /* T222: at the list's end a swipe goes on to the page */
+  .content { overflow: visible; }
+  .stage { height: auto; min-height: 0; aspect-ratio: 4 / 3; }   /* T222: until sizeStages() sets the image's own ratio */
+  .bar { height: auto; flex-wrap: wrap; padding: 6px 10px; row-gap: 4px; }
+  .bar .lead { flex-basis: 100%; }
+  .bar .trail { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; }
+  .bar .states { max-width: none; flex: 1 1 100%; align-items: flex-start; }
+  .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { border-right: 0; border-bottom: 1px solid var(--separator); }
+  .content { padding: 14px 12px 32px; }
+  .view.two { grid-template-columns: minmax(0, 1fr); }
+  .seg button { min-width: 72px; }
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="lead">
+    <button class="btn plain icon" id="tSidebar" type="button" aria-label="Narrow or widen the sidebar" title="Narrow or widen the sidebar">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="7.75" y1="4" x2="7.75" y2="16" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+    <div class="ttl"><h1>Figure review</h1><div class="sub" id="tSub">Loading…</div></div>
+  </div>
+  <div class="trail">
+    <div class="states"><span class="status" id="saveState" role="status" aria-live="polite"></span></div>
+    <button class="btn plain" id="tName" type="button" title="Change the reviewer's name"></button>
+    <button class="btn prominent" id="tSave" type="button" title="Download the round as a file, mark it finished and start an empty round">Save</button>
+  </div>
+</header>
+<div class="app" id="app">
+  <nav class="sidebar" aria-label="Figures and colour proposals"><div class="sidenav" id="index"></div></nav>
+  <main class="content" id="content"><p class="empty">Loading…</p></main>
+</div>
+
+<dialog id="dlgName"><form method="dialog" id="nameForm">
+  <h2>Your name</h2>
+  <p>It names your comments file, <code>feedback-&lt;round&gt;-&lt;name&gt;-&lt;time&gt;.json</code>, and is asked only once.</p>
+  <label class="label" for="nameIn">Name</label>
+  <input type="text" id="nameIn" autocomplete="name" required>
+  <div class="dlg-actions"><button class="btn" value="cancel" id="nameCancel" formnovalidate>Cancel</button>
+    <button class="btn prominent" value="ok" id="nameOk">Continue</button></div>
+</form></dialog>
+<dialog id="dlgAsk"><form method="dialog">
+  <h2 id="askTitle"></h2><p id="askText"></p>
+  <div class="dlg-actions"><button class="btn" value="cancel">Cancel</button><button class="btn prominent" value="ok" id="askOk"></button></div>
+</form></dialog>
+
+<script id="tg-data" type="application/json">null</script>
+<script id="tg-model">
+"use strict";
+/* The comment model (T188): pure functions over the manifest and a round's feedback, no page access, so the tests run
+   them under Node. A round file:
+     {format, round, work, round_status, reviewer, created, updated[, submitted], entries, proposal_comments}
+   entries (unchanged since T113): {figure, version, comment, status, timestamp}; a figure's `all` entry also holds
+     preferred_version, preferred_source and regions [{id, version, x, y, w, h, comment, timestamp}].
+   proposal_comments (format 2, T188): one per proposal, palette or colour of a colour proposal:
+     {level: proposal|palette|colour, proposal, proposal_name, palette, palette_source, position, hex, colour_name,
+      comment, status, timestamp}; palette and the colour fields are null above their level; position counts from 1.
+   Files without `format` are format 1: they load as they are, and the page never writes them back.
+   T195 adds one optional field to a colour item, `new_hex`: a colour the reviewer proposes in place of `hex` (null or
+   absent: none). The palette itself is never changed; files without it read as before.
+   T207 adds `custom_palettes` to a round: {palette: proposal key ("" the engine)}, the proposal each palette of the
+   «Custom» combination is taken from (absent: every palette from the engine); its comments are proposal «custom».
+   T208: a value may also name one of Custom's own palettes (M.custom_options, a key of the pack's); absent, a role
+   with a default option of its own takes it. T226 (D202): a role with neither is
+   greyscale (M.grey), the neutral start of a pack with no Custom; the value "grey" names it. */
+const TG = (() => {
+  const FORMAT = 2;
+  const ROUND_RE = /^\d\d_\d\d_\d\d[a-z]$/;
+  const now = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const str = (v) => (typeof v === "string" ? v : "");
+  const filled = (s) => str(s).trim() !== "";
+
+  function slug(s) {
+    return str(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "") || "reviewer";
+  }
+  function blank(work, round, reviewer) {
+    return { format: FORMAT, round, work, round_status: "in_progress", reviewer: reviewer || "", created: now(),
+             updated: now(), entries: [], proposal_comments: [], custom_palettes: {} };
+  }
+  /* Any saved round (format 1 or 2) as the page works on it; the input is never changed. */
+  function normalise(raw) {
+    const d = raw && typeof raw === "object" ? clone(raw) : {};
+    d.entries = (Array.isArray(d.entries) ? d.entries : [])
+      .filter((e) => e && typeof e.figure === "string" && typeof e.version === "string");
+    for (const e of d.entries) {
+      e.comment = str(e.comment); if (e.status !== "done") e.status = "open";
+      if (e.version === "all") {
+        e.regions = (Array.isArray(e.regions) ? e.regions : []).filter((r) => r && typeof r === "object");
+        for (const r of e.regions) r.comment = str(r.comment);
+        if (!("preferred_version" in e)) e.preferred_version = null;
+      }
+    }
+    d.proposal_comments = (Array.isArray(d.proposal_comments) ? d.proposal_comments : [])
+      .filter((c) => c && typeof c.proposal === "string");
+    for (const c of d.proposal_comments) c.comment = str(c.comment);
+    const cp = d.custom_palettes;                 // T207
+    d.custom_palettes = cp && typeof cp === "object" && !Array.isArray(cp) ? cp : {};
+    if (!d.round_status) d.round_status = "in_progress";
+    return d;
+  }
+
+  /* figure entries */
+  const entry = (fb, fid, vid) => fb.entries.find((e) => e.figure === fid && e.version === vid);
+  function ensure(fb, fid, vid) {
+    let e = entry(fb, fid, vid);
+    if (!e) { e = { figure: fid, version: vid, comment: "", timestamp: now(), status: "open" }; fb.entries.push(e); }
+    if (vid === "all") {
+      if (!Array.isArray(e.regions)) e.regions = [];
+      if (!("preferred_version" in e)) e.preferred_version = null;
+    }
+    return e;
+  }
+  function figureCount(fb, fid) {
+    return fb.entries.filter((e) => e.figure === fid).reduce((n, e) =>
+      n + (filled(e.comment) ? 1 : 0) + (e.regions || []).filter((r) => filled(r.comment)).length, 0);
+  }
+  function newest(f) {               // the newest version that is not a comparison image
+    if (f.newest) return f.newest;
+    for (let k = f.versions.length - 1; k >= 0; k--) if (!f.versions[k].id.startsWith("compare-")) return f.versions[k].id;
+    return null;
+  }
+  function defaultIndex(f) {         // the version shown first: the newest that is not a comparison image
+    let k = f.versions.length - 1;
+    while (k > 0 && f.versions[k].id.startsWith("compare-")) k--;
+    return Math.max(k, 0);
+  }
+  function canon(f, vid) {           // an id recorded before T122/T164 resolves to the version it now names
+    if (!vid || f.versions.some((v) => v.id === vid)) return vid;
+    const v = f.versions.find((x) => (x.aliases || []).includes(vid));
+    return v ? v.id : vid;
+  }
+  function labelOf(f, vid) { const c = canon(f, vid), v = f.versions.find((x) => x.id === c); return v ? v.label : vid; }
+  function preferred(fb, fid) {      // the version the reviewer chose, or null
+    const e = entry(fb, fid, "all");
+    return e && e.preferred_source !== "default" ? e.preferred_version || null : null;
+  }
+  function effective(fb, f) {        // id: as the page shows it; raw: as stored (files are never rewritten)
+    const p = preferred(fb, f.id);
+    return p ? { id: canon(f, p), raw: p, source: "chosen" } : { id: newest(f), raw: newest(f), source: "default" };
+  }
+
+  /* colour-proposal comments */
+  const pkey = (c) => [c.proposal, c.palette || "", c.position || 0].join("::");
+  function findProposal(fb, proposal, palette, position) {
+    const k = pkey({ proposal, palette, position });
+    return fb.proposal_comments.find((c) => pkey(c) === k) || null;
+  }
+  /* ref: {proposal, proposal_name[, palette, palette_source[, position, hex, colour_name]]} */
+  function setProposal(fb, ref, text) {
+    let c = findProposal(fb, ref.proposal, ref.palette, ref.position);
+    if (!c) {
+      const level = ref.position ? "colour" : ref.palette ? "palette" : "proposal";
+      c = { level, proposal: ref.proposal, proposal_name: ref.proposal_name || ref.proposal,
+            palette: ref.palette || null, palette_source: ref.palette ? ref.palette_source || null : null,
+            position: ref.position || null, hex: ref.position ? ref.hex || null : null,
+            colour_name: ref.position ? ref.colour_name || null : null, comment: "", status: "open", timestamp: now() };
+      fb.proposal_comments.push(c);
+    }
+    c.comment = str(text); c.timestamp = now();
+    return c;
+  }
+  const said = (c) => filled(c.comment) || !!c.new_hex;   // a comment, a proposed colour, or both
+  function proposalCount(fb, proposal, palette) {
+    return fb.proposal_comments.filter((c) => c.proposal === proposal && (palette === undefined || c.palette === palette)
+      && said(c)).length;
+  }
+  function total(fb, man) {
+    return man.figures.reduce((n, f) => n + figureCount(fb, f.id), 0) + fb.proposal_comments.filter(said).length;
+  }
+  /* T207 (10): a typed colour: «#A84830», «a84830», «#A84» -> «#A84830»; anything else null. */
+  function hexOf(s) {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(str(s).trim());
+    if (!m) return null;
+    return "#" + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1]).toUpperCase();
+  }
+  /* T195: a proposed colour for one colour of a palette (ref names the colour); null withdraws it. */
+  function setEdit(fb, ref, hex) {
+    const c = findProposal(fb, ref.proposal, ref.palette, ref.position) || setProposal(fb, ref, "");
+    c.new_hex = hex ? hex.toUpperCase() : null; c.timestamp = now();
+    return c;
+  }
+  function edits(fb, proposal, palette) {   // {position: new hex} of one palette
+    const out = {};
+    for (const c of fb.proposal_comments)
+      if (c.proposal === proposal && c.palette === palette && c.position && c.new_hex) out[c.position] = c.new_hex;
+    return out;
+  }
+
+  /* T195: colour arithmetic of the engine (style.checks, the base profile), so a figure's example is redrawn with a
+     proposal, and with proposed colours, as the engine would draw it. Tested against Python. */
+  const lin = (h) => [1, 3, 5].map((i) => { const s = parseInt(h.slice(i, i + 2), 16) / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
+  function oklab(h) {
+    const [r, g, b] = lin(h);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+  }
+  function labHex(L, A, B) {
+    const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3,
+          s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3;
+    const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                 -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+    return "#" + rgb.map((v) => { v = Math.min(1, Math.max(0, v));
+      const e = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
+      return Math.round(e * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
+  }
+  const lchHex = (L, C, h) => labHex(L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180));
+  const hueOf = (h) => { const [, a, b] = oklab(h); return Math.atan2(b, a) * 180 / Math.PI; };
+  function through(stops, v) {        // the base profile's _through: a ramp through evenly spaced stops, in OKLab
+    v = Math.min(1, Math.max(0, v));
+    const x = v * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(x));
+    const a = oklab(stops[i]), b = oklab(stops[i + 1]), t = x - i;
+    const L = a[0] + (b[0] - a[0]) * t, A = a[1] + (b[1] - a[1]) * t, B = a[2] + (b[2] - a[2]) * t;
+    return lchHex(L, Math.hypot(A, B), Math.atan2(B, A) * 180 / Math.PI);
+  }
+  function tint(h, f) {               // the base profile's tint: mixed with white, f = 1 keeps the colour
+    return "#" + [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255;
+      return Math.round((1 - (1 - c) * f) * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
+  }
+  const rule0 = (hue, amountL) => lchHex(amountL[0], 0.008, hue);   // the base profile's _rule(0, hue, chroma)
+  /* The colour a role takes in palette set P = {rows: {name: [hex…]}, names: {name: [slot…]}, keep: Set of rows to
+     leave as drawn, amount_l, map}; null: leave the element as drawn. T228: `map` (the pack's, M.paint) says which
+     palette row a role's category takes: {category: {row, by: "name" | "index", skip: [slot…], special: {slot:
+     [row, i]}} or {ramps: {slot: row}}}. */
+  function paint(role, P) {
+    const [cat, slot, mod] = role.split("|"), m = (P.map || {})[cat];
+    const pick = (row, i) => (P.keep.has(row) || i < 0 || !P.rows[row] || i >= P.rows[row].length ? null : P.rows[row][i]);
+    if (!m) return null;
+    if (m.ramps) {
+      const row = m.ramps[slot] || null;
+      if (!row || P.keep.has(row)) return null;
+      return through(P.rows[row], +/v([\d.]+)/.exec(mod)[1]);
+    }
+    if ((m.skip || []).includes(slot)) return null;
+    const sp = (m.special || {})[slot];
+    const base = sp ? pick(sp[0], sp[1]) : pick(m.row, m.by === "index" ? +slot : (P.names[m.row] || []).indexOf(slot));
+    if (!base) return null;
+    if (mod && mod[0] === "t") return tint(base, +mod.slice(1));
+    if (mod && mod[0] === "v") return through([rule0(hueOf(base), P.amount_l), base], +/v([\d.]+)/.exec(mod)[1]);
+    return base;
+  }
+
+  /* rounds and files */
+  function merge(a, b) {             // two copies of one round: the newer copy of each comment wins
+    if (!a) return b; if (!b) return a;
+    const out = { ...((a.updated || "") >= (b.updated || "") ? a : b) };
+    const pick = (xs, key) => {
+      const map = new Map();
+      for (const x of xs) { const k = key(x), o = map.get(k); if (!o || (x.timestamp || "") > (o.timestamp || "")) map.set(k, x); }
+      return [...map.values()];
+    };
+    out.entries = pick([...(a.entries || []), ...(b.entries || [])], (e) => e.figure + "::" + e.version);
+    out.proposal_comments = pick([...(a.proposal_comments || []), ...(b.proposal_comments || [])], pkey);
+    return out;
+  }
+  function since(fb, t) {            // what was typed after time t
+    return { entries: fb.entries.filter((e) => (e.timestamp || "") > t),
+             proposal_comments: fb.proposal_comments.filter((c) => (c.timestamp || "") > t) };
+  }
+  function exported(fb, man) {       // the file written: format 2, every figure with its preferred version
+    const out = clone(fb);
+    out.format = FORMAT;
+    if (!Array.isArray(out.proposal_comments)) out.proposal_comments = [];
+    for (const f of man.figures) {
+      let e = out.entries.find((x) => x.figure === f.id && x.version === "all");
+      if (!e) {
+        e = { figure: f.id, version: "all", comment: "", timestamp: fb.created || now(), status: "open", regions: [] };
+        out.entries.push(e);
+      }
+      const ef = effective(fb, f);
+      e.preferred_version = ef.raw; e.preferred_source = ef.source;
+      if (!Array.isArray(e.regions)) e.regions = [];
+    }
+    return out;
+  }
+  function nextRound(day, used, after) {   // same rule as static.round_for: day plus the first free letter
+    for (const l of "abcdefghijklmnopqrstuvwxyz") {
+      const r = day + l;
+      if (!used.has(r) && (!after || r > after)) return r;
+    }
+    throw new Error("no round letter left for today");
+  }
+  /* Comments of other rounds on figure f, newest round first: [{round, reviewer, what, comment}]. */
+  function earlierFor(files, f) {
+    const out = [];
+    for (const x of files) {
+      for (const e of x.data.entries.filter((e) => e.figure === f.id)) {
+        if (filled(e.comment)) out.push({ round: x.round, reviewer: x.reviewer, comment: e.comment,
+          what: e.version === "all" ? "figure" : "version «" + labelOf(f, e.version) + "»" });
+        for (const r of e.regions || []) if (filled(r.comment)) out.push({ round: x.round, reviewer: x.reviewer,
+          comment: r.comment, what: "region " + r.id + " on «" + labelOf(f, r.version) + "»" });
+      }
+    }
+    return out;
+  }
+  function earlierForProposal(files, proposal) {
+    const out = [];
+    for (const x of files) for (const c of x.data.proposal_comments.filter((c) => c.proposal === proposal && said(c)))
+      out.push({ round: x.round, reviewer: x.reviewer, comment: c.comment,
+                 what: c.level === "colour" ? `${c.palette}, colour ${c.position} (${c.hex}${c.new_hex ? " → " + c.new_hex : ""})`
+                   : c.palette || "whole proposal" });
+    return out;
+  }
+  return { FORMAT, ROUND_RE, now, slug, blank, normalise, entry, ensure, figureCount, newest, defaultIndex, canon,
+           labelOf, preferred, effective, findProposal, setProposal, proposalCount, total, merge, since, exported,
+           nextRound, earlierFor, earlierForProposal, setEdit, edits, hexOf, oklab, labHex, lchHex, hueOf, through, tint, paint };
+})();
+if (typeof module !== "undefined") module.exports = TG;
+</script>
+<script>
+"use strict";
+/* The page. Static mode (`tg review --static`): manifest embedded above; drafts in this browser (localStorage);
+   «Save» downloads the round (T197, D197; «saving» below). Server mode (`tg review`): manifest and comments
+   through /api/*. */
+const EMB = JSON.parse(document.getElementById("tg-data").textContent);
+const STATIC = EMB !== null;
+/* T221 (D200): the same page as a private Claude artifact for the phone (`review.artifact`). The draft round is also
+   kept in the artifact's db (`review/draft`), so it survives a reload and follows the reviewer to another device;
+   «Send» stores the round as `sent/<file stem>`, the object a download would hold. Nothing reads `sent` by itself:
+   a session files it in comments/ when the reviewer asks. */
+const ART = STATIC && EMB.mode === "artifact";
+let DB = null, dbBusy = false, dbAgain = false;
+async function dbDraft() {                          // the draft to the db, one write at a time
+  if (!DB) return;
+  if (dbBusy) { dbAgain = true; return; }
+  dbBusy = true; dbAgain = false;
+  try { await DB.doc("review/draft").set(JSON.parse(JSON.stringify(FB))); state("Draft saved for Claude " + new Date().toLocaleTimeString(), "ok"); }
+  catch (err) { state(`Draft not saved for Claude (${err.code || err.message}); kept in this browser`, "error"); }
+  dbBusy = false;
+  if (dbAgain) dbDraft();
+}
+async function dbSend(name, body) {                 // a finished file, kept for Claude under its file name
+  if (!DB) throw new Error("no connection to Claude's store");
+  await DB.doc("sent/" + name.replace(/\.json$/, "")).set(JSON.parse(JSON.stringify(body)));
+}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage refused */ } },
+};
+let M = null, FB = null, items = [], cur = 0, timer = null;
+let sel = {}, cmp = {}, marking = false, Z = { z: 1, px: 0, py: 0 };
+let memName = "";
+let stripOpen = store.get("tg-review-strip") !== "0", inspOpen = store.get("tg-review-side") !== "0";
+const picked = {};                                 // proposal key -> palette role -> selected colour position
+const LSKEY = () => `tg-review-${M.work}-${M.round}`;
+const RKEY = () => `tg-review-round-${M.work}`;     // the round this browser moved on to after a Save
+const PKEY = () => `tg-proposal-${M.work}`;         // the proposal last shown ("" is the engine's palettes)
+const reviewer = () => store.get("tg-review-reviewer") || memName;
+const fileName = () => (STATIC ? `feedback-${M.round}-${TG.slug(reviewer())}.json` : `feedback-${M.round}.json`);
+const typing = (el) => !!el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || el.tagName === "SELECT" || el.isContentEditable);
+const pkeyOf = (p) => p.key || "engine";
+/* T195 (7): interface icons as inline SVG in the text colour, never emoji or pictographic characters. */
+const svgIcon = (d, size, extra) => `<svg class="ico" viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true" focusable="false"${extra || ""}>${d}</svg>`;
+const ICON = {
+  star: (s) => svgIcon('<path fill="currentColor" d="M8 1.3l2.03 4.12 4.55.66-3.29 3.21.78 4.53L8 11.68l-4.07 2.14.78-4.53L1.42 6.08l4.55-.66z"/>', s || 14),
+  minus: svgIcon('<path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
+  plus: svgIcon('<path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
+  fit: svgIcon('<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 18),
+};
+function today() {
+  const t = new Date(), p = (n) => String(n).padStart(2, "0");
+  return p(t.getFullYear() % 100) + "_" + p(t.getMonth() + 1) + "_" + p(t.getDate());
+}
+
+/* ---------- window toolbar ---------- */
+function paintBar() {
+  const st = FB.round_status === "submitted" ? "Finished" : "In progress";
+  $("tSub").textContent = `${M.work.toUpperCase()} · Round ${M.round} · ${st}`;
+  document.title = `Figure review · ${M.work.toUpperCase()}`;      // T227: the project's name from the data
+  $("tName").textContent = reviewer() || "Name…";
+  $("tName").setAttribute("aria-label", `Reviewer: ${reviewer()}. Change the name`);
+}
+function state(text, kind) { const s = $("saveState"); s.textContent = text; s.className = "status " + (kind || ""); }
+$("tSidebar").onclick = () => {
+  const rail = $("app").classList.toggle("rail");
+  store.set("tg-review-collapsed", rail ? "1" : "0"); renderIndex(); refit();
+};
+$("tName").onclick = async () => {
+  if (await askName(true)) { FB.reviewer = reviewer(); paintBar(); touched(null); }
+};
+$("tSave").onclick = () => saveRound();
+
+/* ---------- dialogs ---------- */
+function ask(title, text, ok) {
+  return new Promise((res) => {
+    const d = $("dlgAsk");
+    $("askTitle").textContent = title; $("askText").textContent = text; $("askOk").textContent = ok;
+    d.returnValue = ""; d.onclose = () => res(d.returnValue === "ok"); d.showModal(); $("askOk").focus();
+  });
+}
+function askName(change) {           // at start (no name yet) or from the toolbar; true when a name was set
+  return new Promise((res) => {
+    if (!change && reviewer()) return res(false);
+    const d = $("dlgName"), inp = $("nameIn");
+    inp.value = reviewer(); $("nameCancel").hidden = !change;
+    d.oncancel = (ev) => { if (!reviewer()) ev.preventDefault(); };
+    d.onclose = () => {
+      const v = inp.value.trim();
+      if (d.returnValue === "ok" && v) { memName = v; store.set("tg-review-reviewer", v); return res(true); }
+      if (!reviewer()) return d.showModal();      // a name is needed to name the file
+      res(false);
+    };
+    d.returnValue = ""; d.showModal(); inp.focus(); inp.select();
+  });
+}
+
+/* ---------- saving (T197, D197) ----------
+   Static mode: drafts stay in this browser (localStorage) as they are typed; «Save» downloads the round as a JSON file
+   through the browser's ordinary download (any browser), marks it finished and starts an empty round; data files the
+   downloaded file in comments/. Server mode (`tg review`): every comment goes to /api/feedback as it is typed. */
+function touched(e) {
+  if (e) e.timestamp = TG.now();
+  FB.updated = TG.now(); FB.reviewer = reviewer();
+  if (store.set(LSKEY(), JSON.stringify(FB))) state("Draft kept in this browser", "ok");
+  else state("This browser keeps no draft: save the round before closing it", "error");
+  clearTimeout(timer);
+  timer = setTimeout(() => persist(e), 500);
+  renderIndex();
+}
+async function persist(e) {
+  if (STATIC) return ART ? dbDraft() : undefined;  // drafts: localStorage (touched), and the db (T221); the file: «Save»
+  if (!e || !e.figure) return;                     // proposal comments exist in static mode only
+  try {
+    const body = { figure: e.figure, version: e.version, comment: e.comment, status: e.status, reviewer: FB.reviewer };
+    if (e.version === "all") { body.preferred_version = TG.preferred(FB, e.figure); body.regions = e.regions; }
+    const r = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(await r.text());
+    const j = await r.json(); FB.round_status = j.round_status; paintBar();
+    state("Saved " + new Date().toLocaleTimeString(), "ok");
+  } catch (err) { state("Not saved on the server (copy kept in this browser)", "error"); }
+}
+function stamp() {                   // yy_mm_dd_hhmm: successive files never share a name
+  const t = new Date(), p = (n) => String(n).padStart(2, "0");
+  return `${today()}_${p(t.getHours())}${p(t.getMinutes())}`;
+}
+function download(name, body) {     // an ordinary download: a Blob through <a download>, in every browser
+  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([body], { type: "application/json" }));
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function saveRound() {
+  if (!STATIC) {
+    if (!(await ask("Finish this review?", "The comments are already on the server; this marks the round as finished.", "Finish"))) return;
+    try {                                          // T190 (P11): a failed request says so
+      const r = await fetch("/api/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (!r.ok) throw new Error(await r.text());
+      const j = await r.json(); FB.round_status = j.round_status; paintBar(); state("Saved; review marked as finished", "ok");
+    } catch (err) { state("Not finished: the server could not be reached (comments kept in this browser)", "error"); }
+    return;
+  }
+  const n = TG.total(FB, M), name = `feedback-${M.round}-${TG.slug(reviewer())}-${stamp()}.json`;
+  const where = ART ? "stored for Claude" : "downloaded";
+  const what = `${n} comment${n === 1 ? "" : "s"} or proposed colour${n === 1 ? "" : "s"}`;
+  if (!(await (ART
+    ? ask(`Send round ${M.round}?`, `${what} are stored for Claude as ${name}, and the round is marked as finished. Claude files them when you tell it to. An empty round starts.`, "Send")
+    : ask(`Save round ${M.round}?`, `${what} are downloaded as ${name} (your browser's download folder) and the round is marked as finished. An empty round starts.`, "Save")))) return;
+  clearTimeout(timer);
+  FB.round_status = "submitted"; FB.submitted = TG.now(); FB.updated = TG.now(); FB.reviewer = reviewer();
+  try { if (ART) await dbSend(name, TG.exported(FB, M)); else download(name, JSON.stringify(TG.exported(FB, M), null, 1)); }
+  catch (err) {
+    FB.round_status = "in_progress"; delete FB.submitted; store.set(LSKEY(), JSON.stringify(FB));
+    state(`Not saved (${err.message}); your comments stay in this browser`, "error");
+    return;
+  }
+  store.del(LSKEY());
+  const done = M.round;
+  await startRound();
+  if (ART) await dbDraft();                        // the empty round replaces the sent one as the draft
+  state(`Round ${done} ${where} as ${name} · empty round ${M.round}`, "ok");
+  show(cur, true);
+}
+
+/* ---------- rounds ---------- */
+async function startRound() {
+  M.round = TG.nextRound(today(), new Set([M.round]), M.round);
+  store.set(RKEY(), M.round);
+  FB = TG.blank(M.work, M.round, reviewer()); paintBar();
+}
+
+/* ---------- sidebar ---------- */
+function buildItems() {
+  const ps = M.proposals || [];
+  items = [...ps.map((p) => ({ type: "proposal", key: pkeyOf(p), p })),
+           ...(ps.length || Object.keys(M.grey || {}).length   // T207; T227: a blank pack shows its Custom alone
+             ? [{ type: "proposal", key: CUSTOM, get p() { return customProposal(); } }] : []),
+           ...M.figures.map((f) => ({ type: "figure", f }))];
+}
+/* «Custom» (T207): each palette taken from the proposal the reviewer chooses (FB.custom_palettes), with the colours
+   proposed in that proposal's own panel; its colours can then be changed in Custom itself, as in any proposal (T207, 8).
+   Its figures are not built: the engine draws them from the saved choice. */
+const CUSTOM = "custom", EMPTY = "empty";        // T207 (11): «Empty», a palette with no colours, for instructions
+const GREY = "grey";                             // T226 (D202): a role with no palette chosen is greyscale
+/* T208: a pack may adapt the palettes Custom takes from its proposals (r.earth: same role, order and count, each
+   colour from a named subject); the proposals themselves are unchanged. T227: which proposal is the adaptation's
+   own and how an adapted palette is named come from the pack (M.custom.adapted_from, adapted_suffix); a pack with
+   none takes every palette as it is. Custom also offers palettes of its own for some roles (M.custom_options); one
+   marked `default` is taken when the round names no choice for its role. */
+const customOptions = (role) => (M.custom_options || []).filter((o) => o.role === role);
+const adapting = (q) => !!(M.custom || {}).adapted_from && q.key !== M.custom.adapted_from;
+const adaptedName = (q) => adapting(q) ? `${q.name}${M.custom.adapted_suffix || ""}` : q.name;
+function customChoice(role) {
+  const ch = (FB.custom_palettes || {})[role];
+  if (ch !== undefined) return ch;
+  const d = customOptions(role).find((o) => o.default);
+  return d ? d.key : undefined;
+}
+/* T227: the page's texts for Custom come from the pack (M.custom: character, eyebrow, about, changes_note); a pack
+   that gives none, such as a blank one, gets these neutral ones. */
+const CUSTOM_TEXT = {
+  character: "Each palette taken from the palettes you choose; a role with none chosen is greyscale",
+  eyebrow: "Your own combination of palettes · internal evaluation",
+  about: "Choose for each palette the published palette that supplies it. A palette with none chosen is drawn in greyscale, the neutral start. Select a colour to comment on it or to propose another one. A colour or palette you change here is changed in Custom itself in the next release, never added as a new palette.",
+  changes_note: "" };
+const customText = (k) => { const t = (M.custom || {})[k]; return t == null ? CUSTOM_TEXT[k] : t; };
+function customProposal() {
+  const base = M.proposals[0];
+  const baseRoles = base ? base.roles : Object.keys(M.grey || {}).map((role) => {   // T227: a pack with no proposals
+    const o = customOptions(role)[0];
+    return { role, names: o ? o.names : (M.grey[role] || []).map((_, i) => `colour ${i + 1}`) };
+  });
+  const roles = baseRoles.map((r0) => {
+    const ch = customChoice(r0.role);
+    if (ch === EMPTY) return { role: r0.role, colors: [], names: [], empty: true, from: EMPTY, from_name: "Empty",
+                               from_edited: false, source: "Empty" };
+    if ((ch === undefined || ch === GREY) && M.grey) {
+      const g = M.grey[r0.role] || [];
+      return { role: r0.role, colors: [...g], names: r0.names, from: GREY, from_name: "Greyscale", from_edited: false,
+               source: "Greyscale: no palette chosen for this role" };
+    }
+    const o = customOptions(r0.role).find((x) => x.key === ch);
+    if (o) return { role: r0.role, colors: [...o.colors], names: o.names, subjects: o.subjects, from: o.key,
+                    from_name: o.name, from_edited: false, source: `${o.name}: ${o.source}` };
+    const q = M.proposals.find((x) => x.key === ch) || base;
+    if (!q) { const g = (M.grey || {})[r0.role] || [];        // T227: nothing to take it from: greyscale
+      return { role: r0.role, colors: [...g], names: r0.names, from: GREY, from_name: "Greyscale", from_edited: false,
+               source: "Greyscale: no palette chosen for this role" }; }
+    const r = q.roles.find((x) => x.role === r0.role);
+    const e = adapting(q) && r.earth ? r.earth : null, cols = e ? e.colors : r.colors;
+    const ed = TG.edits(FB, pkeyOf(q), r0.role);
+    return { ...r, colors: cols.map((c, i) => ed[i + 1] || c), ...(e ? { subjects: e.subjects } : {}), from: pkeyOf(q),
+             from_name: adaptedName(q), from_edited: Object.keys(ed).length > 0,
+             source: `${adaptedName(q)}: ${e ? e.source : r.source}` };
+  });
+  /* T224 (D201): Custom is the engine's default combination; taken whole (every palette from Custom itself) it shows
+     the engine's checks and every colour it changed (M.custom); with other palettes chosen, the next release runs them */
+  const own = roles.every((r) => r.from === "custom"), mc = own ? M.custom : null;
+  return { key: CUSTOM, name: "Custom", custom: true, version: null, checks: mc ? mc.checks : [], roles,
+           ...(mc ? { changes: mc.changes } : {}),
+           character: customText("character") };
+}
+function renderIndex() {
+  const nav = $("index");
+  let html = "", group = null;
+  items.forEach((it, k) => {
+    const g = it.type === "proposal" ? "Colour proposals" : "Figures";   // T207: groups parted by a line, no title
+    if (g !== group) { if (group) html += "</ul>"; group = g; html += `<div class="gh" role="separator" aria-label="${g}"></div><ul>`; }
+    const on = k === cur ? ' aria-current="page"' : "";
+    if (it.type === "proposal") {          // T195: no count badge; the count is in the tooltip
+      const n = TG.proposalCount(FB, it.key);
+      const mini = it.p.roles[0].colors.slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("");
+      html += `<li><a class="row" href="#proposal-${esc(it.key)}" data-k="${k}"${on} title="${esc(it.p.name)}: ${esc(it.p.character)}${counted(n)}">
+        <span class="lead"><span class="mini" aria-hidden="true">${mini}</span></span><span class="t">${esc(it.p.name)}</span></a></li>`;
+    } else {
+      const f = it.f, n = TG.figureCount(FB, f.id), star = TG.preferred(FB, f.id);
+      html += `<li><a class="row" href="#${esc(f.id)}" data-k="${k}"${on} title="${esc(f.label)} · ${esc(f.title)}${star ? " · preferred version chosen" : ""}${counted(n)}">
+        <span class="lead"><span class="short">${esc(f.short)}</span></span><span class="t">${esc(f.title)}</span>
+        <span class="meta">${star ? `<span class="star">${ICON.star(12)}</span>` : ""}</span></a></li>`;
+    }
+  });
+  nav.innerHTML = html + (group ? "</ul>" : "");
+  nav.querySelectorAll("a.row").forEach((a) => { a.onclick = (ev) => { ev.preventDefault(); show(+a.dataset.k); }; });
+  labelShift();
+}
+/* The figure labels' ink centred on their box in every engine: the font's own metrics, read through a canvas, say
+   where the capitals and digits sit in the 1-em line box and where each label's ink starts and ends; the label moves
+   by the whole pixels that centre its ink (Firefox and Chromium place the same font differently; T195). */
+function labelShift() {
+  const els = document.querySelectorAll(".row .short");
+  if (!els.length) return;
+  const st = getComputedStyle(els[0]), size = parseFloat(st.fontSize), c = document.createElement("canvas").getContext("2d");
+  c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+  const m = c.measureText("F0123456789");
+  if (!m.fontBoundingBoxAscent) return;
+  const base = (size - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+  const ink = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  document.documentElement.style.setProperty("--label-shift", Math.round(size / 2 - ink) + "px");
+  for (const el of els) {             // horizontally: the ink's middle against the middle of the advance width
+    const t = c.measureText(el.textContent);
+    el.style.setProperty("--dx", (t.width / 2 - (t.actualBoundingBoxRight - t.actualBoundingBoxLeft) / 2).toFixed(2) + "px");
+  }
+}
+const counted = (n) => (n ? ` · ${n} comment${n === 1 ? "" : "s"}` : "");
+function show(k, keep) {
+  cur = Math.max(0, Math.min(items.length - 1, k));
+  const it = items[cur];
+  if (it.type === "proposal") { store.set(PKEY(), it.p.key); renderProposal(it); }
+  else renderFigure(it.f, keep);
+  renderIndex();
+  if (!keep) { const a = document.querySelector('#index [aria-current="page"]'); if (a) a.scrollIntoView({ block: "nearest" }); }
+}
+function figureItem(fid) { return items.findIndex((it) => it.type === "figure" && it.f.id === fid); }
+
+/* ---------- a figure ---------- */
+function renderFigure(f, keep) {
+  history.replaceState(null, "", "#" + f.id);
+  const vs = f.versions, box = $("content");
+  if (!vs.length) { box.innerHTML = `<p class="empty">No built versions of ${esc(f.id)}.</p>`; return; }
+  if (!(f.id in sel)) {                // start on the preferred version, else the newest engine build
+    const p = vs.findIndex((v) => v.id === TG.canon(f, TG.preferred(FB, f.id)));
+    sel[f.id] = p >= 0 ? p : TG.defaultIndex(f);
+  }
+  if (!keep) Z = { z: 1, px: 0, py: 0 };
+  const a = vs[sel[f.id]], b = cmp[f.id] != null ? vs[cmp[f.id]] : null;
+  const ef = TG.effective(FB, f), all = TG.ensure(FB, f.id, "all"), nf = M.figures.indexOf(f);
+  const others = FB.entries.filter((e) => e.figure === f.id && e.version !== "all" && e.version !== a.id && e.comment.trim());
+  box.innerHTML = `<div class="work ${inspOpen ? "" : "noinsp"}"><div class="maincol">
+    <div class="fhead"><div>
+        <h2 class="title" title="${esc(f.short)} · ${esc(f.label)} · ${esc(f.id)} · ${nf + 1} of ${M.figures.length}">${esc(f.title)}</h2></div>
+      <label class="pref" for="pref">Preferred version
+        <select id="pref"><option value="">Default: newest${TG.newest(f) ? " (" + esc(TG.labelOf(f, TG.newest(f))) + ")" : ""}</option>
+        ${vs.map((v) => `<option value="${esc(v.id)}"${ef.source === "chosen" && v.id === ef.id ? " selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label></div>
+    <div class="tools" role="toolbar" aria-label="Figure tools">
+      <div class="grp">
+        <button class="btn" id="bStrip" type="button" aria-pressed="${stripOpen}" title="Show or hide the versions (V)">${stripOpen ? "Hide versions" : "Show versions"}</button>
+        <button class="btn" id="bInsp" type="button" aria-pressed="${inspOpen}" title="Show or hide the comments (C)">${inspOpen ? "Hide comments" : "Show comments"}</button></div>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" id="vSingle" aria-pressed="${!b}">Single</button>
+        <button type="button" id="vCompare" aria-pressed="${!!b}" title="Side by side with the version before (or Shift+click a version)">Compare</button></div>
+      <div class="grp" role="group" aria-label="Zoom">
+        <button class="btn icon" id="zOut" type="button" aria-label="Zoom out" title="Zoom out (−)">${ICON.minus}</button>
+        <span class="zl" id="zLevel" aria-live="polite" title="Zoom, as a share of the size that fits">100%</span>
+        <button class="btn icon" id="zIn" type="button" aria-label="Zoom in" title="Zoom in (+)">${ICON.plus}</button>
+        <button class="btn icon" id="zFit" type="button" aria-label="Fit to the window" title="Fit to the window (0)">${ICON.fit}</button></div>
+      <button class="btn" id="bMark" type="button" aria-pressed="${marking}" title="Drag a rectangle on the figure, then write its comment">${marking ? "Drag on the figure · Esc cancels" : "Mark region"}</button>
+    </div>
+    <div class="versions" id="versions" ${stripOpen ? "" : "hidden"} aria-label="Versions">${vs.map((v, k) => {
+      const isPref = v.id === ef.id, shown = k === sel[f.id], compared = k === cmp[f.id];
+      return `<button type="button" class="vcard${shown ? " shown" : ""}${compared ? " compared" : ""}" data-k="${k}" aria-pressed="${shown}"
+        title="${esc(v.title || v.label)}">${isPref ? `<span class="star ${ef.source}" role="img" aria-label="Preferred version${ef.source === "default" ? " (default: newest)" : ""}" title="Preferred version${ef.source === "default" ? " (default: newest)" : ""}">${ICON.star(16)}</span>` : ""}
+        <img src="${esc(v.url)}" alt="" loading="lazy"><span class="vl">${esc(v.label)}</span>${shown ? `<span class="tag">Shown</span>` : compared ? `<span class="tag">Compared</span>` : ""}</button>`;
+    }).join("")}</div>
+    ${stripOpen ? `<p class="hint">Click a version to show it · Shift+click to compare it side by side</p>` : ""}
+    <div class="view${b ? " two" : ""}" style="margin-top:10px">${b ? pane(b) : ""}${pane(a)}</div>
+  </div>
+  <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Width of the comments panel" tabindex="0" title="Drag to resize the comments panel"></div>
+  <aside class="inspector" aria-label="Comments">
+    <section class="card"><h3>Caption (publication)</h3><p class="caption">${esc(f.pub_caption)}</p></section>
+    <section class="card">
+      <div class="field"><label for="cAll">Comment on the figure</label><p class="sub">Any language; it saves as you type.</p>
+        <textarea id="cAll"></textarea></div>
+      <label class="check"><input type="checkbox" id="dAll"> Resolved</label>
+      <div class="regions" id="regions"></div>
+    </section>
+    <section class="card">
+      <div class="field"><label for="cVer">Comment on the version «${esc(a.label)}» (optional)</label><textarea id="cVer" class="short"></textarea></div>
+      ${others.length ? `<ul class="notes">${others.map((e) => `<li><span class="who">${esc(TG.labelOf(f, e.version))}</span>${esc(e.comment)}</li>`).join("")}</ul>` : ""}
+    </section>
+    <details class="card"><summary>Keyboard shortcuts</summary><dl class="keys">
+      <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>previous or next item in the sidebar</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></dt><dd>previous or next version</dd>
+      <dt><kbd>V</kbd></dt><dd>show or hide the versions</dd>
+      <dt><kbd>C</kbd></dt><dd>show or hide the comments</dd>
+      <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>zoom in, zoom out, fit; Ctrl+wheel zooms, drag pans</dd>
+      <dt><kbd>Esc</kbd></dt><dd>leave a text box, or stop marking a region</dd></dl>
+      <p class="hint" style="margin-top:8px">Keys do nothing while you type.</p></details>
+  </aside></div>`;
+  box.querySelectorAll(".vcard").forEach((t) => {
+    t.onclick = (ev) => {
+      const k = +t.dataset.k;
+      if (ev.shiftKey) cmp[f.id] = k === cmp[f.id] ? null : k; else sel[f.id] = k;
+      show(cur, true);
+    };
+  });
+  $("vSingle").onclick = () => { cmp[f.id] = null; show(cur, true); };
+  $("vCompare").onclick = () => { if (cmp[f.id] == null) cmp[f.id] = Math.max(0, sel[f.id] - 1); show(cur, true); };
+  $("zIn").onclick = () => zoomBy(1.25); $("zOut").onclick = () => zoomBy(0.8); $("zFit").onclick = fit;
+  $("bMark").onclick = () => { marking = !marking; show(cur, true); };
+  $("bStrip").onclick = toggleStrip; $("bInsp").onclick = toggleInspector;
+  $("pref").onchange = (ev) => {
+    all.preferred_version = ev.target.value || null; all.preferred_source = ev.target.value ? "chosen" : "default";
+    touched(all); show(cur, true);
+  };
+  bindText("cAll", "dAll", f.id, "all");
+  bindText("cVer", null, f.id, a.id);
+  renderRegions(f);
+  setupGrip();
+  box.querySelectorAll(".stage").forEach(setupStage);
+  box.querySelectorAll(".layer img").forEach((im) => { if (!im.complete) im.onload = () => { sizeStages(); applyZoom(); }; });
+  sizeStages(); applyZoom();
+}
+function pane(v) {
+  return `<div class="pane"><div class="cap" title="${esc(v.title || v.label)}">${esc(v.label)}</div>
+    <div class="stage${marking ? " marking" : ""}" data-v="${esc(v.id)}"><div class="layer">
+      <img src="${esc(v.url)}" alt="${esc(v.label)}" draggable="false"></div></div></div>`;
+}
+function bindText(tid, did, fid, vid) {
+  const t = $(tid), d = did ? $(did) : null, e = TG.entry(FB, fid, vid);
+  t.value = e ? e.comment : "";
+  if (d) d.checked = !!e && e.status === "done";
+  t.oninput = () => { const x = TG.ensure(FB, fid, vid); x.comment = t.value; touched(x); };
+  if (d) d.onchange = () => { const x = TG.ensure(FB, fid, vid); x.status = d.checked ? "done" : "open"; touched(x); };
+}
+function toggleStrip() { stripOpen = !stripOpen; store.set("tg-review-strip", stripOpen ? "1" : "0"); show(cur, true); }
+function toggleInspector() { inspOpen = !inspOpen; store.set("tg-review-side", inspOpen ? "1" : "0"); show(cur, true); }
+function setupGrip() {
+  const g = $("grip"), w = document.querySelector(".work");
+  if (!g || !w) return;
+  const saved = store.get("tg-review-sidew"); if (saved) w.style.setProperty("--inspector-w", saved);
+  const setW = (px) => {
+    const v = Math.max(280, Math.min(760, px)) + "px";
+    w.style.setProperty("--inspector-w", v); store.set("tg-review-sidew", v); sizeStages(); applyZoom();
+  };
+  g.onpointerdown = (ev) => {
+    ev.preventDefault(); g.setPointerCapture(ev.pointerId);
+    const right = w.getBoundingClientRect().right;
+    g.onpointermove = (e) => setW(right - e.clientX - 8);
+    g.onpointerup = () => { g.onpointermove = null; g.onpointerup = null; };
+  };
+  g.onkeydown = (ev) => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault(); ev.stopPropagation();
+    const now = document.querySelector(".inspector").getBoundingClientRect().width;
+    setW(now + (ev.key === "ArrowLeft" ? 20 : -20));
+  };
+}
+
+/* ---------- region comments ---------- */
+function renderRegions(f) {
+  const all = TG.ensure(FB, f.id, "all"), box = $("regions");
+  box.innerHTML = all.regions.length ? `<p class="label" style="margin-top:10px">Region comments</p>` : "";
+  for (const r of all.regions) {
+    const d = document.createElement("div"); d.className = "region";
+    d.innerHTML = `<div class="num" aria-hidden="true">${esc(r.id)}</div>
+      <div><textarea class="short" data-id="${esc(r.id)}" placeholder="Comment on region ${esc(r.id)}" aria-label="Comment on region ${esc(r.id)}"></textarea>
+        <div class="meta">Drawn on «${esc(TG.labelOf(f, r.version))}»</div></div>
+      <button class="btn plain destructive" type="button" aria-label="Delete region ${esc(r.id)}">Delete</button>`;
+    box.appendChild(d);
+    const t = d.querySelector("textarea"); t.value = r.comment;
+    t.oninput = () => { r.comment = t.value; r.timestamp = TG.now(); touched(all); };
+    d.querySelector("button").onclick = () => { all.regions = all.regions.filter((x) => x !== r); touched(all); show(cur, true); };
+  }
+}
+function drawRegions() {
+  const it = items[cur];
+  if (!M || !FB || !it || it.type !== "figure") return;
+  const f = it.f, all = TG.ensure(FB, f.id, "all");
+  document.querySelectorAll(".stage").forEach((st) => {
+    const layer = st.querySelector(".layer");
+    layer.querySelectorAll(".rbox:not(.temp)").forEach((x) => x.remove());
+    for (const r of all.regions.filter((x) => TG.canon(f, x.version) === st.dataset.v)) {
+      const b = document.createElement("div"); b.className = "rbox";
+      Object.assign(b.style, { left: r.x * 100 + "%", top: r.y * 100 + "%", width: r.w * 100 + "%", height: r.h * 100 + "%" });
+      b.innerHTML = `<b>${esc(r.id)}</b>`; layer.appendChild(b);
+    }
+  });
+}
+
+/* ---------- zoom and pan: zoom over «fit», pan in screen pixels, shared by both panes ---------- */
+function geometry(st) {
+  const im = st.querySelector("img"), W = st.clientWidth, H = st.clientHeight;
+  const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1, s = Math.min(W / nw, H / nh) * Z.z;
+  return { W, H, w: nw * s, h: nh * s };
+}
+function sizeStages() {               // the stage fills the main pane below its top edge, so «fit» needs no scrolling
+  /* T207: measured in the main pane (T197: it scrolls), down to its bottom padding, less the frame's 1 px border, in
+     whole pixels: the stage had ignored the padding and the pane scrolled by 25 px with nothing to show. */
+  const c = $("content"), ct = c.getBoundingClientRect().top, pad = parseFloat(getComputedStyle(c).paddingBottom) || 0;
+  /* T222: below 700 px the page scrolls, not this pane (overflow: visible), so its clientHeight is its whole height,
+     the stage's own included: the stage grew to the page and the image sat centred in a white band. There the frame
+     takes the image's own aspect ratio. */
+  const flow = getComputedStyle(c).overflowY === "visible";
+  document.querySelectorAll(".stage").forEach((st) => {
+    if (flow) {
+      const im = st.querySelector("img");
+      st.style.height = "";                                     // the width sets the height (a window made narrower)
+      if (im.naturalWidth) st.style.aspectRatio = im.naturalWidth + " / " + im.naturalHeight;
+      return;
+    }
+    st.style.aspectRatio = "";                                  // with a set height it would set the width instead
+    const top = st.getBoundingClientRect().top - ct + c.scrollTop;
+    st.style.height = Math.max(300, Math.floor(c.clientHeight - top - pad - 1)) + "px";
+  });
+}
+function applyZoom() {
+  document.querySelectorAll(".stage").forEach((st) => {
+    const g = geometry(st);
+    Object.assign(st.querySelector(".layer").style, { width: g.w + "px", height: g.h + "px",
+      left: (g.W - g.w) / 2 + Z.px + "px", top: (g.H - g.h) / 2 + Z.py + "px" });
+    st.classList.toggle("zoomed", Z.z > 1.001 && !marking);
+  });
+  const zl = $("zLevel"); if (zl) zl.textContent = Math.round(Z.z * 100) + "%";     // of «fit»
+  drawRegions();
+}
+function zoomBy(k, cx, cy) {          // cx, cy: the point kept still, from the stage centre
+  const z2 = Math.max(0.5, Math.min(12, Z.z * k)), r = z2 / Z.z;
+  cx = cx || 0; cy = cy || 0;
+  Z.px = cx - (cx - Z.px) * r; Z.py = cy - (cy - Z.py) * r; Z.z = z2;
+  if (Math.abs(Z.z - 1) < 0.01) Z = { z: 1, px: 0, py: 0 };
+  applyZoom();
+}
+function fit() { Z = { z: 1, px: 0, py: 0 }; applyZoom(); }
+function refit() { setTimeout(() => { sizeStages(); applyZoom(); }, 50); }
+function setupStage(st) {
+  st.addEventListener("wheel", (ev) => {
+    if (!ev.ctrlKey) return;
+    ev.preventDefault();
+    const rc = st.getBoundingClientRect();
+    zoomBy(ev.deltaY < 0 ? 1.15 : 1 / 1.15, ev.clientX - rc.left - rc.width / 2, ev.clientY - rc.top - rc.height / 2);
+  }, { passive: false });
+  st.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0 || (ev.pointerType === "touch" && !marking)) return;   // T222: a finger scrolls; pinch below
+    ev.preventDefault();
+    if (typing(document.activeElement)) document.activeElement.blur();
+    if (marking) return startRegion(st, ev);
+    if (Z.z <= 1.001) return;
+    const x0 = ev.clientX, y0 = ev.clientY, p0 = { ...Z };
+    st.setPointerCapture(ev.pointerId); st.classList.add("dragging");
+    st.onpointermove = (e) => { Z.px = p0.px + e.clientX - x0; Z.py = p0.py + e.clientY - y0; applyZoom(); };
+    st.onpointerup = () => { st.classList.remove("dragging"); st.onpointermove = null; st.onpointerup = null; };
+  });
+  /* T222: two fingers zoom and pan the figure; a one-finger move is never cancelled, so it scrolls the page. */
+  let P = null;
+  const mid = (t) => { const rc = st.getBoundingClientRect();
+    return { x: (t[0].clientX + t[1].clientX) / 2 - rc.left - rc.width / 2, y: (t[0].clientY + t[1].clientY) / 2 - rc.top - rc.height / 2 }; };
+  const gap = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+  st.addEventListener("touchstart", (ev) => {
+    if (ev.touches.length === 2 && !marking) P = { d: gap(ev.touches), c: mid(ev.touches), z: { ...Z } };
+  }, { passive: true });
+  st.addEventListener("touchmove", (ev) => {
+    if (!P || ev.touches.length !== 2) return;
+    if (ev.cancelable) ev.preventDefault();
+    const z2 = Math.max(0.5, Math.min(12, P.z.z * gap(ev.touches) / P.d)), r = z2 / P.z.z, c = mid(ev.touches);
+    Z = { z: z2, px: c.x - (P.c.x - P.z.px) * r, py: c.y - (P.c.y - P.z.py) * r };
+    applyZoom();
+  }, { passive: false });
+  const end = (ev) => { if (P && ev.touches.length < 2) { P = null; if (Math.abs(Z.z - 1) < 0.03) fit(); } };
+  st.addEventListener("touchend", end); st.addEventListener("touchcancel", end);
+}
+function startRegion(st, ev) {
+  const layer = st.querySelector(".layer"), rc = layer.getBoundingClientRect();
+  const fx = (x) => Math.max(0, Math.min(1, (x - rc.left) / rc.width)), fy = (y) => Math.max(0, Math.min(1, (y - rc.top) / rc.height));
+  const x0 = fx(ev.clientX), y0 = fy(ev.clientY), tmp = document.createElement("div");
+  tmp.className = "rbox temp"; layer.appendChild(tmp);
+  let r = { x: x0, y: y0, w: 0, h: 0 };
+  st.setPointerCapture(ev.pointerId);
+  st.onpointermove = (e) => {
+    const x1 = fx(e.clientX), y1 = fy(e.clientY);
+    r = { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) };
+    Object.assign(tmp.style, { left: r.x * 100 + "%", top: r.y * 100 + "%", width: r.w * 100 + "%", height: r.h * 100 + "%" });
+  };
+  st.onpointerup = () => {
+    st.onpointermove = null; st.onpointerup = null; tmp.remove();
+    if (r.w < 0.005 || r.h < 0.005) return;
+    const f = items[cur].f, all = TG.ensure(FB, f.id, "all");
+    const id = all.regions.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1, rd = (v) => Math.round(v * 10000) / 10000;
+    all.regions.push({ id, version: st.dataset.v, x: rd(r.x), y: rd(r.y), w: rd(r.w), h: rd(r.h), comment: "", timestamp: TG.now() });
+    marking = false; touched(all); show(cur, true);
+    const t = document.querySelector(`#regions textarea[data-id="${id}"]`); if (t) t.focus();
+  };
+}
+addEventListener("resize", () => { sizeStages(); applyZoom(); });
+
+/* ---------- a colour proposal (T187; comments on the proposal, each palette and each colour, T188; an example
+   beside each palette and proposed colours, T195) ----------
+   The figures drawn with each proposal are the engine's own builds (`tg build --set palette=<key>`), listed among each
+   figure's versions; choosing a proposal in the sidebar shows every figure with it. Nothing here changes a figure. */
+function renderProposal(it) {
+  const p = it.p, key = it.key, box = $("content"), cu = !!p.custom;
+  history.replaceState(null, "", "#proposal-" + key);
+  const n = p.checks.filter((c) => c.state !== "info").length, bad = p.checks.filter((c) => c.state === "fail").length;
+  const from = (r, ri) => `<label class="from" for="cfrom-${ri}">Taken from <select id="cfrom-${ri}">${M.proposals.map((q) =>
+    `<option value="${esc(q.key)}"${pkeyOf(q) === r.from ? " selected" : ""}>${esc(adaptedName(q))}</option>`).join("")}
+    ${customOptions(r.role).map((o) => `<option value="${esc(o.key)}"${o.key === r.from ? " selected" : ""}>${esc(o.name)}</option>`).join("")}
+    ${r.from === GREY ? `<option value="${GREY}" selected>Greyscale</option>` : ""}
+    <option value="${EMPTY}"${r.empty ? " selected" : ""}>Empty</option></select></label>`;
+  const wells = (r, ri) => r.colors.map((c, i) => `<button type="button" class="well" data-ri="${ri}" data-pos="${i + 1}" style="--c:${esc(c)}" aria-pressed="false"><span class="chip"></span><span class="pos">${i + 1}</span><span class="dot" hidden></span></button>`).join("");
+  box.innerHTML = `<div class="phead">
+      <p class="eyebrow">${cu ? esc(customText("eyebrow"))
+        : `Colour proposal ${M.proposals.indexOf(p) + 1} of ${M.proposals.length} · internal evaluation: the engine's figures stay as they are until a proposal is chosen`}</p>
+      <h2 class="title">${esc(p.name)}</h2>
+      <p class="lede">${esc(p.character)}</p>
+      <div class="prow">${cu && !p.checks.length ? "" : `<span class="badge ${bad ? "fail" : "pass"}">${bad ? `${bad} of ${n} checks fail` : `All ${n} checks pass`}</span>`}
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"}>Restore engine palettes</button>
+        <button class="btn tinted" type="button" id="pSave" title="${ART ? "Store this choice and its comments for Claude" : "Download this choice and its comments as a JSON file"}">Save choice</button></div>
+      <p class="status" id="pState" role="status" aria-live="polite"></p>
+      ${cu ? `<p class="about">${customText("about")}</p>`
+      : `<p class="about">${esc(M.proposal_about || "Each proposal is a set of palettes made to work together across every colour role. Select a colour to comment on it or to propose another one; the palette itself never changes. Everything saves with the round.")}</p>`}</div>
+    ${p.changes ? `<details class="card"><summary>Colours changed from the palettes you chose · ${p.changes.length}</summary>
+      <ul class="changes">${p.changes.map((c) => `<li><span class="sw" style="--c:${esc(c.old)}"></span> <span class="hex">${esc(c.old)}</span> →
+        <span class="sw" style="--c:${esc(c.new)}"></span> <span class="hex">${esc(c.new)}</span> <b>${esc(c.role)} ${c.position}</b>: ${esc(c.why)}</li>`).join("")}</ul>
+      ${customText("changes_note") ? `<p class="hint">${customText("changes_note")}</p>` : ""}</details>` : ""}
+    <section class="card"><div class="field"><label for="pAll">Comment on the whole proposal «${esc(p.name)}»</label>
+      <textarea id="pAll"></textarea></div></section>
+    <h3 class="sh">Palettes</h3>
+    ${p.roles.map((r, ri) => `<section class="card pal" id="pal-${ri}" aria-labelledby="palh-${ri}">
+      <div class="palhead"><h4 id="palh-${ri}">${esc(r.role)}</h4>${cu ? from(r, ri) : ""}<span class="pc" id="pc-${ri}"></span></div>
+      <div class="pbody"><div class="pleft">
+        ${r.empty ? `<div class="colour-empty">Empty palette: no colours. Say in the comment below what it should become (for example, «make this palette again»).</div>`
+          : `<div class="wells" role="group" aria-label="${esc(r.role)}: ${r.colors.length} colour${r.colors.length === 1 ? "" : "s"}">${wells(r, ri)}</div>`}
+        <div class="field" id="pcol-${ri}"></div>
+        <div class="field"><label for="pp-${ri}">Comment on the palette «${esc(r.role)}»</label><textarea id="pp-${ri}" class="short"></textarea></div>
+        <ul class="clist" id="pl-${ri}"></ul>
+      </div>${exampleBox(it, r, ri)}</div></section>`).join("")}
+    ${cu && !p.checks.length ? "" : `<details class="card"><summary>Checks · ${n - bad} of ${n} pass</summary><ul class="checklist">${p.checks.map((c) =>
+      `<li class="${esc(c.state)}"><span class="st">${c.state === "pass" ? "Passes" : c.state === "fail" ? "Fails" : c.state === "warn" ? "Warning" : "Note"}</span> ${esc(c.check)}: ${esc(c.detail)}</li>`).join("")}</ul></details>`}
+    <p class="sources">Sources: ${(M.proposal_sources || []).map((s) => `${esc(s.name)}: ${esc(s.citation)}, ${esc(s.url)} (${esc(s.licence)})`).join("; ")}.</p>`;
+  bindProposal($("pAll"), it, null, null);
+  p.roles.forEach((r, ri) => {
+    bindProposal($("pp-" + ri), it, ri, null, () => marks(it, ri));
+    colourField(it, ri);
+    marks(it, ri);
+  });
+  if (cu) p.roles.forEach((r, ri) => {
+    $("cfrom-" + ri).onchange = (ev) => { FB.custom_palettes[r.role] = ev.target.value; touched(null); show(cur, true); };
+  });
+  box.querySelectorAll("button.well").forEach((w) => {
+    w.onclick = () => {
+      const ri = +w.dataset.ri, role = p.roles[ri].role, pos = +w.dataset.pos, sel = picked[key] || (picked[key] = {});
+      sel[role] = sel[role] === pos ? null : pos;
+      colourField(it, ri); marks(it, ri);
+      if (sel[role]) $("pc-t-" + ri).focus();
+    };
+    w.onkeydown = (ev) => {                        // arrow keys move along the palette
+      if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+      const next = ev.key === "ArrowRight" ? w.nextElementSibling : w.previousElementSibling;
+      ev.preventDefault(); ev.stopPropagation(); if (next) next.focus();
+    };
+  });
+  p.roles.forEach((r, ri) => {
+    const s = $("exsel-" + ri);
+    if (!s) return;
+    s.onchange = () => { exChoice[`${key}::${r.role}`] = s.value; drawExample(it, ri); };
+    const open = $("exopen-" + ri);
+    if (open) open.onclick = () => {
+      const k = figureItem(s.value), f = items[k].f, vi = f.versions.findIndex((v) => v.id === (p.version || f.newest));
+      if (vi >= 0) { sel[f.id] = vi; cmp[f.id] = null; }
+      show(k);
+    };
+    drawExample(it, ri);
+  });
+  $("pRestore").onclick = () => show(items.findIndex((x) => x.type === "proposal" && !x.p.key));
+  $("pSave").onclick = () => saveChoice(p);
+}
+
+/* ---------- the example beside each palette (T195) ----------
+   A main figure that uses the palette, as the engine drew it (figures/<figure>/example.js: its SVG with every colour
+   named by role), redrawn here with the proposal's palettes and the reviewer's proposed colours (TG.paint).
+   T207: every figure that uses the palette is listed; one the page cannot redraw (raster parts, too large, colours
+   of its own: review.examples) shows the engine's own build with the proposal, which proposed colours do not change.
+   «Custom» lists only the figures it can redraw: its figures are not built. */
+const exChoice = {};                                 // "proposal::palette" -> the figure shown
+const isLive = (fid, role) => { const e = (M.examples || {})[fid]; return !!e && !!e.url && (e.live || []).includes(role); };
+function exampleCases(r, liveOnly) {
+  const ex = M.examples || {};
+  return M.figures.filter((f) => ex[f.id] && ex[f.id].rows[r.role] && (!liveOnly || isLive(f.id, r.role)))
+    .sort((a, b) => (isLive(b.id, r.role) - isLive(a.id, r.role)) || (ex[b.id].rows[r.role] - ex[a.id].rows[r.role]));
+}
+function exampleBox(it, r, ri) {
+  const cu = !!it.p.custom, cases = exampleCases(r, cu), all = cu ? exampleCases(r, false).length : cases.length;
+  const later = all - cases.length, use = (k) => `${k} figure${k === 1 ? "" : "s"} on this page use${k === 1 ? "s" : ""} this palette`;
+  const rest = later ? ` ${later} more ${later === 1 ? "uses" : "use"} it and render${later === 1 ? "s" : ""} from the saved choice in the next round.` : "";
+  if (!cases.length) return `<div class="pex"><div class="exnone">${all ? `No figure that uses this palette can be redrawn here.${rest}` : "No figure on this page uses this palette."}</div></div>`;
+  return `<div class="pex"><div class="exbar"><label class="label" for="exsel-${ri}">Example</label>
+      <select id="exsel-${ri}">${cases.map((f) => `<option value="${esc(f.id)}">${esc(f.short)} · ${esc(f.title)}${isLive(f.id, r.role) ? "" : " (engine build)"}</option>`).join("")}</select>
+      ${cu ? "" : `<button class="btn plain" type="button" id="exopen-${ri}">Open the figure</button>`}</div>
+    ${r.empty ? `<p class="placeholder" id="exph-${ri}">Placeholder: this palette is empty, so the example shows the engine's colours for it.</p>` : ""}
+    <div class="exfig${r.empty ? " placeholder" : ""}" id="exfig-${ri}" role="img" aria-label="Example figure drawn with this palette${r.empty ? " (engine colours as placeholders)" : ""}"><p class="hint">Loading…</p></div>
+    <p class="hint" id="exhint-${ri}">${use(cases.length)}.${rest}</p></div>`;
+}
+function loadExample(fid) {
+  window.TG_EX = window.TG_EX || {};
+  if (TG_EX[fid]) return Promise.resolve(TG_EX[fid]);
+  return new Promise((res) => {
+    const s = document.createElement("script");
+    s.src = M.examples[fid].url; s.onload = () => res(TG_EX[fid] || null); s.onerror = () => res(null);
+    document.head.appendChild(s);
+  });
+}
+function paletteSet(it) {           // the palettes TG.paint draws with: the proposal's, with the proposed colours
+  const p = it.p, rows = {}, names = {}, keep = new Set();
+  for (const r of p.roles) {                       // Custom's colours already carry its sources' proposed colours
+    // T208: Custom's palettes are all repainted (one from the engine may come adapted)
+    const ed = TG.edits(FB, it.key, r.role), engine = !p.custom && it.key === "engine";
+    rows[r.role] = r.colors.map((c, i) => ed[i + 1] || c); names[r.role] = r.names || [];
+    if (r.empty || (engine && !Object.keys(ed).length)) keep.add(r.role);   // the engine: as drawn (an empty palette too)
+  }
+  return { rows, names, keep, amount_l: M.amount_l || [0.97, 0.32], map: M.paint || {} };
+}
+async function drawExample(it, ri) {
+  const s = $("exsel-" + ri), box = $("exfig-" + ri), r = it.p.roles[ri];
+  if (!s || !box) return;
+  const want = exChoice[`${it.key}::${r.role}`];
+  if (want && [...s.options].some((o) => o.value === want)) s.value = want;
+  const fid = s.value, f = items[figureItem(fid)].f, open = $("exopen-" + ri);
+  if (open) open.textContent = `Open ${f.short} with ${it.p.name}`;
+  if (!isLive(fid, r.role)) {                      // T207: the engine's build of the figure with this proposal
+    const v = f.versions.find((x) => x.id === (it.p.version || f.newest));
+    box.innerHTML = v ? `<img src="${esc(v.url)}" alt="${esc(f.short)} drawn by the engine with ${esc(it.p.name)}">
+      <p class="hint">The engine's own build with ${esc(it.p.name)}: this figure is not redrawn here, so proposed colours do not show in it.</p>`
+      : `<p class="hint">No build of ${esc(f.short)} with ${esc(it.p.name)} on this page.</p>`;
+    return;
+  }
+  const svg = await loadExample(fid);
+  if (s.value !== fid) return;                     // another figure was chosen meanwhile
+  if (!svg) { box.innerHTML = `<p class="hint">This example could not be read.</p>`; return; }
+  box.innerHTML = svg;
+  const P = paletteSet(it), el = box.querySelector("svg");
+  el.removeAttribute("width"); el.removeAttribute("height");
+  for (const [attr, prop] of [["data-f", "fill"], ["data-s", "stroke"]]) {
+    for (const n of box.querySelectorAll(`[${attr}]`)) { const c = TG.paint(n.getAttribute(attr), P); if (c) n.style[prop] = c; }
+  }
+}
+function redrawExamples(it) { it.p.roles.forEach((r, ri) => drawExample(it, ri)); }
+
+function ref(it, ri, pos) {          // what a proposal comment names: proposal, palette, colour by position and hex
+  const p = it.p, base = { proposal: it.key, proposal_name: p.name };
+  if (ri == null) return base;
+  const r = p.roles[ri], out = { ...base, palette: r.role, palette_source: r.source };
+  if (!pos) return out;
+  return { ...out, position: pos, hex: r.colors[pos - 1], colour_name: (r.names || [])[pos - 1] || null };
+}
+function bindProposal(t, it, ri, pos, after) {
+  const r = ref(it, ri, pos), c = TG.findProposal(FB, r.proposal, r.palette, r.position);
+  t.value = c ? c.comment : "";
+  t.oninput = () => { TG.setProposal(FB, r, t.value); touched(null); if (after) after(); };
+}
+
+/* ---------- the colour editor (T195): proposed variants, Wada's nearest named colours, a free picker ---------- */
+function variants(hex) {
+  const [L, A, B] = TG.oklab(hex), C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI;
+  const v = [["Lighter", TG.lchHex(Math.min(0.98, L + 0.08), C, h)], ["Darker", TG.lchHex(Math.max(0.15, L - 0.08), C, h)],
+             ["More saturated", TG.lchHex(L, C * 1.35 + 0.01, h)], ["Less saturated", TG.lchHex(L, C * 0.6, h)]];
+  const d = (x) => { const [l, a, b] = TG.oklab(x); return Math.hypot(l - L, a - A, b - B); };
+  const wada = (M.wada || []).filter(([, x]) => x !== hex).map(([name, x]) => [name, x, d(x)])
+    .sort((a, b) => a[2] - b[2]).slice(0, 3).map(([name, x]) => [`${name} (Wada)`, x]);
+  return [...v, ...wada].filter(([, x], i, all) => x !== hex && all.findIndex(([, y]) => y === x) === i);
+}
+function colourField(it, ri) {
+  const r = it.p.roles[ri], pos = (picked[it.key] || {})[r.role], box = $("pcol-" + ri);
+  if (r.empty) { box.innerHTML = ""; return; }
+  if (!pos || pos > r.colors.length) { box.innerHTML = `<span class="label">A colour</span><div class="colour-empty">Select a colour above to comment on it or to propose another one.</div>`; return; }
+  const hex = r.colors[pos - 1], rf = ref(it, ri, pos), name = (r.names || [])[pos - 1] || "";
+  const now = () => (TG.findProposal(FB, it.key, r.role, pos) || {}).new_hex || null;
+  const others = [];                 // T207 (8): the colours proposed for this palette in the other panels
+  for (const c of FB.proposal_comments)
+    if (c.palette === r.role && c.new_hex && c.proposal !== it.key && c.new_hex !== hex && !others.some(([, x]) => x === c.new_hex))
+      others.push([`${c.proposal_name}, colour ${c.position}`, c.new_hex]);
+  const opts = [...variants(hex), ...others.filter(([, x]) => !variants(hex).some(([, y]) => y === x))];
+  box.innerHTML = `<div class="cinfo"><span class="big" style="--c:${esc(hex)}" aria-hidden="true"></span>
+      <div class="what"><b>Colour ${pos} of ${r.colors.length}</b> · <span class="hex" style="display:inline">${esc(hex)}</span><span>${esc(name)}</span></div></div>
+    <div class="editor" role="group" aria-label="Propose another colour for colour ${pos}">
+      <span class="label">Propose another colour</span>
+      <div class="vars">${opts.map(([lab, x]) => `<button type="button" class="var" data-hex="${esc(x)}" title="${esc(lab)}: ${esc(x)}" aria-label="${esc(lab)}, ${esc(x)}"><span class="sw" style="--c:${esc(x)}"></span><span class="vl">${esc(lab)}</span></button>`).join("")}</div>
+      <div class="pickrow"><label class="btn pick"><input type="color" id="pick-${ri}" value="${esc((now() || hex).toLowerCase())}"> Any colour…</label>
+        <label class="hexin" for="hexin-${ri}">Hex <input type="text" id="hexin-${ri}" placeholder="#A84830" spellcheck="false" autocomplete="off" aria-describedby="hexmsg-${ri}"></label>
+        <span class="proposed" id="prop-${ri}"></span>
+        <span class="status error" id="hexmsg-${ri}" role="status" aria-live="polite"></span>
+        <button class="btn plain" type="button" id="reset-${ri}">Reset to ${esc(hex)}</button></div>
+    </div>
+    <label class="label" for="pc-t-${ri}">Comment on colour ${pos} (${esc(hex)})</label><textarea id="pc-t-${ri}" class="short"></textarea>`;
+  bindProposal($("pc-t-" + ri), it, ri, pos, () => marks(it, ri));
+  let frame = 0;
+  const set = (x) => {
+    TG.setEdit(FB, rf, x && x.toUpperCase() !== hex ? x : null); touched(null);
+    paintProposed(); marks(it, ri);
+    cancelAnimationFrame(frame); frame = requestAnimationFrame(() => redrawExamples(it));
+  };
+  const paintProposed = () => {
+    const x = now();
+    $("prop-" + ri).innerHTML = x ? `Proposed: <span class="sw" style="--c:${esc(x)}"></span> <span class="hex">${esc(x)}</span>` : "No change proposed";
+    $("reset-" + ri).disabled = !x;
+    box.querySelectorAll(".var").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.hex === x)));
+  };
+  box.querySelectorAll(".var").forEach((b) => { b.onclick = () => { $("pick-" + ri).value = b.dataset.hex.toLowerCase(); set(b.dataset.hex); }; });
+  $("pick-" + ri).oninput = (ev) => set(ev.target.value);
+  const hin = $("hexin-" + ri), hmsg = $("hexmsg-" + ri);
+  const flag = (bad) => { hin.setAttribute("aria-invalid", String(bad)); hmsg.textContent = bad ? "Not a hex colour: type #RGB or #RRGGBB" : ""; };
+  hin.oninput = () => { if (TG.hexOf(hin.value) || !hin.value.trim()) flag(false); };
+  hin.onchange = () => {             // T207 (10): applied on Enter or on leaving the field; an invalid code is not saved
+    if (!hin.value.trim()) return flag(false);
+    const x = TG.hexOf(hin.value);
+    if (!x) return flag(true);
+    flag(false); hin.value = x; $("pick-" + ri).value = x.toLowerCase(); set(x);
+  };
+  $("reset-" + ri).onclick = () => { $("pick-" + ri).value = hex.toLowerCase(); set(null); };
+  paintProposed();
+}
+function marks(it, ri) {             // the dots on commented colours, proposed colours, the count and the list
+  const r = it.p.roles[ri], key = it.key, pos = (picked[key] || {})[r.role];
+  const count = (k) => { $("pc-" + ri).textContent = k ? `${k} comment${k === 1 ? "" : "s"} or proposed colour${k === 1 ? "" : "s"}` : ""; };
+  const has = (i) => { const c = TG.findProposal(FB, key, r.role, i); return c && (c.comment.trim() || c.new_hex) ? c : null; };
+  document.querySelectorAll(`#pal-${ri} .well`).forEach((w) => {
+    const i = +w.dataset.pos, c = has(i), name = (r.names || [])[i - 1], nx = c && c.new_hex;
+    w.querySelector(".dot").hidden = !(c && c.comment.trim());
+    w.classList.toggle("edited", !!nx);
+    w.style.setProperty("--n", nx || r.colors[i - 1]);
+    w.setAttribute("aria-pressed", String(i === pos));
+    const label = `Colour ${i}, ${r.colors[i - 1]}${name ? ", " + name : ""}${nx ? ", proposed " + nx : ""}${c && c.comment.trim() ? ", has a comment" : ""}`;
+    w.setAttribute("aria-label", label); w.title = label;
+  });
+  count(TG.proposalCount(FB, key, r.role));
+  const list = r.colors.map((c, i) => ({ i: i + 1, c, x: has(i + 1) })).filter((x) => x.x && x.i !== pos);
+  const ul = $("pl-" + ri);
+  ul.innerHTML = list.map((x) => `<li><button type="button" class="go" data-pos="${x.i}" style="--c:${esc(x.x.new_hex || x.c)}"><i></i>${x.i} · ${esc(x.c)}${x.x.new_hex ? " → " + esc(x.x.new_hex) : ""}</button>
+    <span class="txt">${esc(x.x.comment)}</span></li>`).join("");
+  ul.querySelectorAll(".go").forEach((b) => { b.onclick = () => document.querySelector(`#pal-${ri} .well[data-pos="${b.dataset.pos}"]`).click(); });
+}
+async function saveChoice(p) {      // the chosen proposal and its comments, downloaded (T197)
+  const key = pkeyOf(p), out = $("pState"), name = `palettes-${stamp()}-${TG.slug(reviewer())}.json`;
+  /* T207: Custom also names the proposal each palette comes from, and carries what was said in those proposals'
+     panels about the palettes it takes (their proposed colours shape it). */
+  const takes = (c) => c.proposal === key || (!!p.custom && p.roles.some((r) => r.from === c.proposal && r.role === c.palette));
+  const body = { kind: "proposal_choice", format: TG.FORMAT, work: M.work, engine_release: M.engine,
+    created: TG.now(), reviewer: reviewer(), note: p.custom
+      ? "Custom, the engine's default combination (T224): the palettes chosen and the colours proposed here change Custom itself in the next release (D201)."
+      : "Internal evaluation (T187): the colour proposal chosen on the review page; no figure changed.",
+    proposal: key, name: p.name, roles: p.roles, checks: p.checks,
+    ...(p.custom ? { selections: Object.fromEntries(p.roles.map((r) => [r.role, { proposal: r.from, name: r.from_name }])) } : {}),
+    proposal_comments: FB.proposal_comments.filter((c) => takes(c) && (c.comment.trim() || c.new_hex)) };
+  if (!ART) { download(name, JSON.stringify(body, null, 1)); out.textContent = `Downloaded ${name}`; out.className = "status ok"; return; }
+  try { await dbSend(name, body); out.textContent = `Stored for Claude as ${name}`; out.className = "status ok"; }
+  catch (err) { out.textContent = `Not stored (${err.code || err.message})`; out.className = "status error"; }
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", (ev) => {
+  if (document.querySelector("dialog[open]")) return;
+  if (typing(ev.target)) { if (ev.key === "Escape") ev.target.blur(); return; }
+  if (!M || !FB || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const k = ev.key.toLowerCase(), go = (fn) => { ev.preventDefault(); fn(); };
+  if (k === "arrowdown" || k === "s") return go(() => show(cur + 1));
+  if (k === "arrowup" || k === "w") return go(() => show(cur - 1));
+  const it = items[cur];
+  if (it.type !== "figure") return;
+  const f = it.f, nv = f.versions.length;
+  if ((k === "arrowright" || k === "d") && nv) go(() => { sel[f.id] = Math.min(sel[f.id] + 1, nv - 1); show(cur, true); });
+  else if ((k === "arrowleft" || k === "a") && nv) go(() => { sel[f.id] = Math.max(sel[f.id] - 1, 0); show(cur, true); });
+  else if (k === "+" || k === "=") go(() => zoomBy(1.25));
+  else if (k === "-" || k === "_") go(() => zoomBy(0.8));
+  else if (k === "0") go(fit);
+  else if (k === "v") go(toggleStrip);
+  else if (k === "c") go(toggleInspector);
+  else if (k === "escape" && marking) go(() => { marking = false; show(cur, true); });
+});
+
+/* ---------- start ---------- */
+(async () => {
+  if (store.get("tg-review-collapsed") === "1") $("app").classList.add("rail");
+  M = STATIC ? EMB : await (await fetch("/api/manifest")).json();
+  M.figures = [...M.figures.filter((f) => f.kind === "manuscript"), ...M.figures.filter((f) => f.kind !== "manuscript")];
+  buildItems();
+  let artDraft = null;
+  if (ART) {                                       // T221: the db, if this view has it (null after 10 s: browser only)
+    $("tSave").textContent = "Send"; $("tSave").title = "Store the round for Claude, mark it finished and start an empty round";
+    try {
+      DB = await Promise.race([window.claude ? window.claude.use("db") : null, new Promise((r) => setTimeout(() => r(null), 10000))]);
+      const s = DB ? await DB.doc("review/draft").get() : null;
+      if (s && s.exists && s.data().round_status !== "submitted") artDraft = JSON.parse(JSON.stringify(s.data()));
+    } catch (e) { DB = DB || null; }
+    if (artDraft && artDraft.reviewer && !reviewer()) { memName = artDraft.reviewer; store.set("tg-review-reviewer", memName); }
+  }
+  await askName(false);
+  if (STATIC) {
+    const r = store.get(RKEY()); if (r && TG.ROUND_RE.test(r) && r > M.round) M.round = r;   // moved on by a Save
+  }
+  let saved = null;
+  try { saved = JSON.parse(store.get(LSKEY()) || "null"); } catch (e) { saved = null; }
+  if (artDraft && TG.ROUND_RE.test(artDraft.round) && artDraft.round >= M.round) {   // T221: the newer draft wins
+    if (artDraft.round > M.round || !saved || saved.round !== artDraft.round || (artDraft.updated || "") >= (saved.updated || "")) saved = artDraft;
+    M.round = artDraft.round;
+  }
+  if (STATIC) FB = saved && saved.round === M.round ? TG.normalise(saved) : TG.blank(M.work, M.round, reviewer());
+  else {
+    FB = TG.normalise(await (await fetch("/api/feedback")).json());
+    if (saved) for (const e of TG.normalise(saved).entries) {     // re-send what was typed while the server was away
+      const s = TG.entry(FB, e.figure, e.version);
+      if (!s || (e.timestamp || "") > (s.timestamp || "")) { if (s) Object.assign(s, e); else FB.entries.push(e); await persist(e); }
+    }
+  }
+  FB.reviewer = reviewer();
+  paintBar();
+  if (STATIC) {
+    if (ART && !DB) state("No connection to Claude's store: the draft stays in this browser only", "error");
+    else state(saved ? (ART ? "Draft restored" : "Draft kept in this browser") : "Nothing typed yet", saved ? "ok" : "");
+  }
+  const h = decodeURIComponent(location.hash.slice(1));
+  let k = items.findIndex((x) => (x.type === "figure" ? x.f.id === h : "proposal-" + x.key === h));
+  if (h === "palettes") k = items.findIndex((x) => x.type === "proposal" && x.p.key === (store.get(PKEY()) || ""));
+  if (k < 0) k = Math.max(0, items.findIndex((x) => x.type === "figure"));
+  show(k);
+})();
+</script>
+</body>
+</html>

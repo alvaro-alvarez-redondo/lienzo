@@ -1,0 +1,7 @@
+# Data pins of the demo project. A real input is pinned by the SHA-256 of its file; its path goes in the untracked
+# config/paths.local.yaml. `synthetic: true` inputs are generated in code and need no file.
+inputs:
+  synthetic_demo:
+    synthetic: true
+    use: demo figures only
+    description: Random units, categories, years and values with gaps (lienzo.inputs.synthetic); says nothing about anything.

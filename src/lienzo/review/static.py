@@ -1,0 +1,222 @@
+"""The review page as a folder that opens with a double click (T113): no server, no command for the reviewer.
+
+    <dest>/<work>-figure_review.html    the page (T183), with the manifest embedded as
+                                        JSON (relative image paths); a rebuild removes the page's earlier names
+    <dest>/figures/<figure>/<name>.png  copies of every image of the manifest, one folder per figure (T166):
+                                        <figure> is the figure id without the work prefix; <name> is `file_name`
+                                        (a colour proposal's images among them, T187: compare_variant_palette_<key>)
+    <dest>/comments/                    the reviewers' JSON files (and the proposal tab's `palettes-*.json`); a rebuild
+                                        never touches it
+
+Version ids (`r13`, a project's outside images, `compare-…`) stay what comments name; only the files are named by
+T166's scheme: lower case, `_` only, no dots or version numbers. A rebuild removes what an older layout left in `figures/`.
+
+The page keeps drafts in the browser (localStorage) and in `comments/` through the File System Access API
+(Chrome, Edge). «Save» writes the round there as `submitted` and starts an empty round by the rule of
+`round_for`; without that API it downloads the file instead.
+Round files since T188 carry `format: 2` and `proposal_comments` (comments on a colour proposal, on each of its
+palettes and on each colour, by position and hex); files without `format` load as they are and are never rewritten.
+The page and its comment model are described in docs/review_page_design-26_12_15a-en.md.
+T197 (D197, which supersedes T194's comments saved inside the page): «Save» downloads the round as a file through
+the browser; `data` files it in `comments/`. A page that still holds saved comments (the `tg-comments` block of T194)
+is not overwritten: they are filed first.
+T195: `figures/<figure>/example.js` holds the figure's engine SVG with its colours named by role (`review.examples`),
+which the colour-proposal view redraws beside each palette with that proposal and the reviewer's proposed colours.
+T207: the manifest's `examples` list every main figure by the palette rows it paints (`rows`, `live`); `example.js` is
+written only for a figure the page can redraw, and the page shows the engine's build with the proposal for the rest.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import stat
+from datetime import date
+from pathlib import Path
+
+from lienzo import REPO_ROOT, pack, review, versions
+from lienzo.review import palettes
+
+PAGE = Path(__file__).with_name("page.html")
+SLOT = '<script id="tg-data" type="application/json">null</script>'
+EMBEDDED = re.compile(r'<script id="tg-comments" type="application/json">(.*?)</script>', re.S)   # T194, retired
+HTML_NAME = "{work}-figure_review.html"     # T183 (2026-12-14: a serious name, in English)
+NAME = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
+LEFTOVERS = {"desktop.ini"}                    # what Drive writes into a folder; removed with an emptied folder
+
+
+def folder_name(fid: str, work: str) -> str:
+    """`<work>-source_timeline` -> `source_timeline`."""
+    return fid.removeprefix(f"{work}-")
+
+
+def file_name(vid: str, folder: str, work: str | None = None) -> str:
+    """A version's image name, without `.png` (T166): `r3` -> `r03`; an outside image of the project, as its
+    `version_file_name` hook says (T227); `compare-<figure>-<what>` and `compare-variant_<tag>` -> `compare_<what>`,
+    `compare_variant_<tag>`, version numbers dropped (`sankey_v0_5_0` -> `sankey`); `current` (a build not recorded)
+    as is."""
+    from lienzo import projects
+    m = re.fullmatch(r"r(\d+)", vid)
+    outside = projects.hook(work or projects.default(), "version_file_name", lambda v: None)(vid)
+    if m:
+        name = f"r{int(m.group(1)):02d}"
+    elif outside:
+        name = outside
+    elif vid.startswith("compare-"):
+        what = vid.removeprefix("compare-").removeprefix(f"{folder}-")
+        what = re.sub(r"_?v\d+(_\d+)*$", "", what.lower().replace("-", "_").replace(".", "_"))
+        name = "compare_" + what
+    else:
+        name = vid
+    if not NAME.match(name):
+        raise ValueError(f"version {vid!r} gives the file name {name!r}, outside the scheme")
+    return name
+
+
+def _prune(figures: Path, wanted: set[Path]) -> None:
+    """Remove images no longer in the manifest, then every folder left with nothing but Drive's leftovers."""
+    for p in [*figures.rglob("*.png"), *figures.rglob("example.js")]:
+        if p not in wanted:
+            p.unlink()
+    for d in sorted((d for d in figures.rglob("*") if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
+        rest = list(d.iterdir())
+        if all(f.is_file() and f.name.lower() in LEFTOVERS for f in rest):
+            for f in rest + [d]:               # Windows marks desktop.ini, and its folder, read-only
+                os.chmod(f, stat.S_IWRITE)
+            for f in rest:
+                f.unlink()
+            d.rmdir()
+
+
+def _status(p: Path) -> str:
+    try:
+        return json.loads(p.read_text(encoding="utf-8")).get("round_status", "in_progress")
+    except (OSError, ValueError, AttributeError):
+        return "in_progress"                   # unreadable: treat as open, so a rebuild never hides it
+
+
+def _no_embedded(page: Path) -> None:
+    """Refuse to rebuild over comments saved inside the page (T194's block, retired by T197): file them first."""
+    m = EMBEDDED.search(page.read_text(encoding="utf-8")) if page.exists() else None
+    if m and m.group(1).strip() not in ("", "null"):
+        data = json.loads(m.group(1).replace("<\\/", "</"))
+        if data.get("rounds") or data.get("choices"):
+            raise RuntimeError(f"{page.name} still holds comments saved in the page: file them in comments/ first")
+
+
+def round_for(comments: Path, today: date | None = None) -> str:
+    """The round to build. A round stays open until a reviewer saves it («Save»): the latest round with a
+    comment file not `submitted` is reused, so a rebuild never hides comments already saved, unless a later
+    round was submitted (the reviewer moved on; T167). Otherwise a new round of today: yy_mm_dd plus the next
+    free letter, never before a round already submitted today."""
+    files = sorted(comments.glob("feedback-*-*.json")) if comments.exists() else []
+    rounds = {p: p.name.split("-")[1] for p in files if review.ROUND.match(p.name.split("-")[1])}
+    done = max((r for p, r in rounds.items() if _status(p) == "submitted"), default="")
+    open_rounds = {r for p, r in rounds.items() if _status(p) != "submitted" and r > done}
+    if open_rounds:
+        return max(open_rounds)
+    d = (today or date.today()).strftime("%y_%m_%d")
+    used = {p.name.split("-")[1] for p in comments.glob(f"feedback-{d}*-*.json")} if comments.exists() else set()
+    r = review.next_round(d, used)
+    while r <= done:                          # never a letter before a round already saved today
+        used.add(r)
+        r = review.next_round(d, used)
+    return r
+
+
+def _write(target: Path, data: bytes) -> None:
+    """Write only when the bytes change (Drive syncs only what changed)."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists() or target.stat().st_size != len(data) or target.read_bytes() != data:
+        target.write_bytes(data)
+
+
+def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[dict, dict[str, Path], dict[str, str]]:
+    """What the page embeds and the files it names: (data, images {relative path: source PNG}, scripts {relative
+    path: body}). Shared by this folder and by the private artifact (`review.artifact`, T221)."""
+    if not review.ROUND.match(round_name):
+        raise ValueError("round must be yy_mm_dd plus a letter, e.g. 26_12_06a")
+    man = review.manifest(work, out_root)
+    public = {"work": work, "round": round_name, "built": date.today().isoformat(), "engine": versions.current(),
+              "figures": []}
+    images, scripts = {}, {}
+    for f in man["figures"]:
+        vs, folder, names = [], folder_name(f["id"], work), {}
+        for v in f["versions"]:
+            name = file_name(v["id"], folder, work)
+            if name in names:
+                raise ValueError(f"{f['id']}: versions {names[name]!r} and {v['id']!r} both give {name}.png")
+            names[name] = v["id"]
+            rel = f"figures/{folder}/{name}.png"
+            images[rel] = Path(v["path"])
+            vs.append({"id": v["id"], "label": v["label"], "url": rel, **({"aliases": v["aliases"]} if v.get("aliases") else {}),
+                       **({"title": v["title"]} if v.get("title") else {})})
+        public["figures"].append({**{x: f[x] for x in ("id", "title", "label", "kind", "short", "newest", "pub_caption")},
+                                  "versions": vs})
+    public["proposals"] = palettes.payload()   # T187: the colour proposals, their figures among the versions
+    public["proposal_sources"] = palettes.sources()
+    public["custom_options"] = palettes.custom_options()   # T208: Custom's own palettes (Regions, Highlights)
+    public["custom"] = palettes.custom_payload()           # T224: Custom, the default: its checks and changes
+    public["grey"] = palettes.grey()                       # T226 (D202): a Custom role with no palette chosen
+    public["amount_l"] = list(palettes.amount_l())
+    public["wada"] = palettes.wada()           # T195: the colour editor's nearest named colours
+    public["paint"] = palettes.paint()         # T228: the pack's map from a figure's colour roles to palette rows
+    if palettes.proposal_about():
+        public["proposal_about"] = palettes.proposal_about()
+    public["examples"] = {}                    # T195: each figure's role-tagged SVG, the live example of a palette
+    ex_mod = pack.optional("examples")         # T228: the pack's module that tags them, if it has one
+    built = ex_mod.build(out_root or REPO_ROOT / "out", work, [f["id"] for f in man["figures"]]) if ex_mod else {}
+    for fid, ex in built.items():
+        public["examples"][fid] = {"rows": ex["rows"], "live": ex["live"]}   # T207: every figure, by the rows it paints
+        if ex["svg"] is None:
+            continue
+        rel = f"figures/{folder_name(fid, work)}/example.js"
+        scripts[rel] = f"(window.TG_EX = window.TG_EX || {{}})[{json.dumps(fid)}] = {json.dumps(ex['svg'])};\n"
+        public["examples"][fid]["url"] = rel
+    return public, images, scripts
+
+
+def embed(public: dict) -> str:
+    """page.html with `public` in its data slot."""
+    data = json.dumps(public, ensure_ascii=False, indent=None).replace("</", "<\\/")
+    html = PAGE.read_text(encoding="utf-8")
+    if html.count(SLOT) != 1:
+        raise RuntimeError("page.html has no data slot")
+    return html.replace(SLOT, f'<script id="tg-data" type="application/json">{data}</script>')
+
+
+def build(dest: Path, work: str | None = None, round_name: str | None = None, out_root: Path | None = None) -> Path:
+    """Write the folder; returns the page. Images are copied, never re-encoded."""
+    from lienzo import projects
+    work = projects.review_work(work)
+    dest = Path(dest).resolve()
+    figures, comments = dest / "figures", dest / "comments"
+    page = dest / HTML_NAME.format(work=work)
+    _no_embedded(page)
+    public, images, scripts = payload(work, round_name or round_for(comments), out_root)
+    wanted = set()
+    for rel, src in images.items():
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists() or target.stat().st_size != src.stat().st_size or target.read_bytes() != src.read_bytes():
+            shutil.copyfile(src, target)
+        wanted.add(target)
+    for rel, body in scripts.items():
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists() or target.read_text(encoding="utf-8") != body:
+            target.write_text(body, encoding="utf-8")
+        wanted.add(target)
+    if figures.exists():                       # generated files only: old images and the folders they leave
+        _prune(figures, wanted)
+    comments.mkdir(parents=True, exist_ok=True)
+    html = embed(public)
+    _no_embedded(page)                        # again: nothing was saved into the page while the images were copied
+    tmp = page.with_suffix(".tmp")
+    tmp.write_text(html, encoding="utf-8")
+    tmp.replace(page)
+    for old in projects.hook(work, "OLD_PAGE_NAMES", ()):   # the page's earlier names, removed by a rebuild (T228)
+        (dest / old.format(work=work)).unlink(missing_ok=True)
+    return page

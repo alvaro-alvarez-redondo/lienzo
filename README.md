@@ -1,0 +1,57 @@
+# lienzo
+
+**lienzo: Layered, Iterative ENgine, from Zero to Output.** Charts, maps, scientific figures, diagrams and
+illustrations in Python, with review rounds on a desktop page and a phone page. It starts from a blank canvas: a new
+user's colours are greyscale until they choose palettes.
+
+## Layers
+
+| Layer | Where | What it holds |
+|---|---|---|
+| Core | this repository, package `lienzo` (`src/lienzo/`) | Kinds of figure, export, checks, revisions, review pages, the public palette library `lienzo.proposals` (basic palettes, each from one published source and as published, with citation and licence) |
+| Pack | `packs/<pack>/` of a workspace | One user's style: `pack.yaml`, style profiles, the palettes they made, their Custom (one palette per colour role), `rules.md`. Private to its owner |
+| Project | `projects/<work>/` of a workspace | One work's figures (`figures/<work>-<topic>.yaml` spec + `.py` with `build(data, spec)`), data pins (`inputs.yaml`, SHA-256 per file), project code and the hooks the core calls (`__init__.py`) |
+
+A **workspace** is any folder with `config/workspace.yaml` (`pack:`, `default_project:`). lienzo uses the folder the
+environment variable `LIENZO_WORKSPACE` names, else the nearest folder with that file from the current one upwards.
+The core names no pack and no project: it reaches them through `lienzo.pack` and `lienzo.projects`.
+
+**Checks.** Required for every figure: colour vision (colour-vision-deficiency and normal-vision separations,
+greyscale neighbours), contrast against the surface, minimum type size at print size, data integrity (pins, flow and
+ledger sums). Warnings only: lightness band and chroma floor. Everything else is a pack's rule.
+
+**Data.** Figures draw values exactly as their pinned inputs hold them: no gap-filling, interpolation, modelling or
+correction. A real input is pinned by the SHA-256 of its file; synthetic inputs are for development and their figures
+are marked «SYNTHETIC DATA».
+
+## Start
+
+```
+pip install <path or URL of this repository>
+mkdir my-figures && cd my-figures
+lienzo pack new mine --use      # a blank pack: every colour role greyscale until you choose a palette
+lienzo demo                     # a demo project: two figures on synthetic data
+lienzo build                    # builds them into out/demo/
+lienzo review --static review   # the review page: review/demo-figure_review.html
+```
+
+## Commands
+
+`lienzo` (alias `tg`): `list`, `check`, `build [ids] [--work W] [--out DIR] [--set key=value]`, `review [--round R]
+[--static DIR | --artifact DIR]`, `record --work W --why TEXT` (a revision for each figure whose image changed),
+`map-comments`, `file-rounds`, `sheet`, `contact`, `reference freeze|check FILE` (pixel signatures to prove a
+reorganisation changed no image), `pack new NAME [--use]`, `demo`.
+
+## Agents
+
+Agents working with lienzo follow `AGENTS.md` (also shipped in the package): read the active pack and its rules,
+apply, check, record the revision, never fill data, never revise without the user's word, no polling.
+
+## Development
+
+```
+uv sync
+uv run pytest
+```
+
+Licence: see `LICENSE`.

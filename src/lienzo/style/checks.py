@@ -1,0 +1,204 @@
+"""Palette checks, computed rather than eyeballed.
+
+A port of the checks of the `dataviz` skill's validator (OKLab distances x100, Machado-Oliveira-Fernandes 2009
+colour-vision-deficiency simulation at severity 1.0, WCAG contrast), with the same thresholds, plus a greyscale
+check for print: the lightness of each colour once printed in grey (CIE relative luminance).
+
+Levels (T226, D202): the core's norms are required, whoever's style draws the figure: colour vision (the
+colour-vision-deficiency and normal-vision separations; greyscale neighbours for print), contrast against the surface
+(below 3:1 a colour must be drawn with labels or gaps: `relief`), minimum type size at print size (`print_size`) and
+data integrity (pinned inputs, flow and ledger sums: `inputs`, `kinds.flow`, `kinds.ledger`). The lightness band and
+the chroma floor are conventions, warnings only: they never fail a palette (state `warn`).
+"""
+
+from __future__ import annotations
+
+import io
+from dataclasses import dataclass
+from itertools import combinations
+
+import numpy as np
+
+BAND = (0.43, 0.78)        # OKLCH L, light surface
+CHROMA_FLOOR = 0.10        # OKLCH C
+CVD_TARGET, CVD_FLOOR = 8.0, 6.0
+NORMAL_FLOOR = 15.0
+CONTRAST_MIN = 3.0
+GREY_MIN_DL = 0.06         # min greyscale L* difference (0-1) between neighbours, for print
+
+_MACHADO = {
+    "protan": np.array([[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216],
+                        [-0.003882, -0.048116, 1.051998]]),
+    "deutan": np.array([[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413],
+                        [-0.011820, 0.042940, 0.968881]]),
+    "tritan": np.array([[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602],
+                        [0.004733, 0.691367, 0.303900]]),
+}
+
+
+def _lin(hex_: str) -> np.ndarray:
+    h = hex_.lstrip("#")
+    s = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
+    return np.where(s <= 0.04045, s / 12.92, ((s + 0.055) / 1.055) ** 2.4)
+
+
+def _oklab(lin: np.ndarray) -> np.ndarray:
+    m1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566],
+                   [0.0883024619, 0.2817188376, 0.6299787005]])
+    m2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099],
+                   [0.0259040371, 0.7827717662, -0.8086757660]])
+    return m2 @ np.cbrt(m1 @ lin)
+
+
+def oklch(hex_: str) -> tuple[float, float]:
+    L, a, b = _oklab(_lin(hex_))
+    return float(L), float(np.hypot(a, b))
+
+
+def delta_e(c1: str, c2: str, kind: str | None = None) -> float:
+    """OKLab distance x100, under normal vision or a simulated deficiency (protan, deutan, tritan)."""
+    l1, l2 = _lin(c1), _lin(c2)
+    if kind:
+        l1, l2 = np.clip(_MACHADO[kind] @ l1, 0, 1), np.clip(_MACHADO[kind] @ l2, 0, 1)
+    return float(100 * np.linalg.norm(_oklab(l1) - _oklab(l2)))
+
+
+def luminance(hex_: str) -> float:
+    return float(np.array([0.2126, 0.7152, 0.0722]) @ _lin(hex_))
+
+
+def grey_lightness(hex_: str) -> float:
+    """CIE L* (0-1) of the colour printed in greyscale."""
+    y = luminance(hex_)
+    return (116 * np.cbrt(y) - 16) / 100 if y > 0.008856 else 9.033 * y
+
+
+def contrast(c1: str, c2: str) -> float:
+    a, b = sorted([luminance(c1), luminance(c2)], reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+REQUIRED, WARNING = "required", "warning"
+
+
+@dataclass
+class Check:
+    name: str
+    state: str  # pass | floor | relief | fail; warn: a warning-level check not met (T226)
+    detail: str
+    level: str = REQUIRED
+
+
+def check_categorical(colors: list[str], *, pairs: str = "adjacent", surface: str = "#FFFFFF") -> list[Check]:
+    """The dataviz checks on a categorical palette in its drawing order. `pairs` = adjacent (stacks, ridges) or
+    all (maps, scatter). Adds a greyscale check (neighbours must differ in printed lightness)."""
+    n = len(colors)
+    pl = list(combinations(range(n), 2)) if pairs == "all" else [(i, i + 1) for i in range(n - 1)]
+    out = []
+    off = [(c, round(oklch(c)[0], 3)) for c in colors if not BAND[0] <= oklch(c)[0] <= BAND[1]]
+    out.append(Check("lightness band", "warn" if off else "pass", f"outside {BAND}: {off}" if off else "ok", WARNING))
+    low = [(c, round(oklch(c)[1], 3)) for c in colors if oklch(c)[1] < CHROMA_FLOOR]
+    out.append(Check("chroma floor", "warn" if low else "pass", f"below {CHROMA_FLOOR}: {low}" if low else "ok",
+                     WARNING))
+    cvd = min((delta_e(colors[i], colors[j], k), k, colors[i], colors[j]) for i, j in pl for k in ("protan", "deutan"))
+    state = "pass" if cvd[0] >= CVD_TARGET else "floor" if cvd[0] >= CVD_FLOOR else "fail"
+    out.append(Check(f"CVD separation ({pairs})", state, f"worst {cvd[2]}-{cvd[3]} dE {cvd[0]:.1f} ({cvd[1]})"))
+    nv = min((delta_e(colors[i], colors[j]), colors[i], colors[j]) for i, j in pl)
+    out.append(Check(f"normal vision ({pairs})", "pass" if nv[0] >= NORMAL_FLOOR else "fail",
+                     f"worst {nv[1]}-{nv[2]} dE {nv[0]:.1f}"))
+    weak = [(c, round(contrast(c, surface), 2)) for c in colors if contrast(c, surface) < CONTRAST_MIN]
+    out.append(Check("contrast vs surface", "relief" if weak else "pass",
+                     f"below {CONTRAST_MIN}:1 (needs labels or gaps): {weak}" if weak else "ok"))
+    gl = min((abs(grey_lightness(colors[i]) - grey_lightness(colors[j])), colors[i], colors[j])
+             for i, j in [(i, i + 1) for i in range(n - 1)])
+    out.append(Check("greyscale neighbours", "pass" if gl[0] >= GREY_MIN_DL else "fail",
+                     f"closest {gl[1]}-{gl[2]} dL* {gl[0]:.2f}"))
+    return out
+
+
+# --- Margins (D172) ------------------------------------------------------------------------------------------------
+
+@dataclass
+class MarginCheck:
+    bands_mm: dict         # blank band on each side of the saved image: left, right, top, bottom (mm)
+    max_mm: float
+
+    @property
+    def ok(self) -> bool:
+        return all(v <= self.max_mm + 1e-9 for v in self.bands_mm.values())
+
+    def as_dict(self) -> dict:
+        return {"bands_mm": {k: round(v, 2) for k, v in self.bands_mm.items()}, "max_mm": self.max_mm, "ok": self.ok}
+
+
+def margins(png: bytes, dpi: float, max_mm: float, white: int = 250, skip_top_px: int = 0) -> MarginCheck:
+    """The blank band on each side of a saved PNG, in mm at `dpi`: the outermost rows and columns whose pixels are
+    all near-white (every channel >= `white`), so the faintest ink (a context fill, a light grid line) counts as
+    content. D172: margins fit the content; a band wider than `max_mm` breaks the rule. `skip_top_px` rows at the
+    top (the full-width top rule, T146 G2) are left out, so the rule never hides a blank band at the sides; the top
+    band is then 0 (the rule is the top edge; the band under it is the masthead's, by design)."""
+    from PIL import Image
+    a = np.asarray(Image.open(io.BytesIO(png)).convert("RGB"))[skip_top_px:]
+    ink = (a < white).any(axis=2)
+    h, w = ink.shape
+    rows, cols = np.flatnonzero(ink.any(axis=1)), np.flatnonzero(ink.any(axis=0))
+    mm = 25.4 / dpi
+    if not len(rows):
+        return MarginCheck({"left": w * mm, "right": w * mm, "top": h * mm, "bottom": h * mm}, max_mm)
+    return MarginCheck({"left": cols[0] * mm, "right": (w - 1 - cols[-1]) * mm,
+                        "top": 0.0 if skip_top_px else rows[0] * mm,  # with a top rule, the rule is the top edge
+                        "bottom": (h - 1 - rows[-1]) * mm}, max_mm)
+
+
+# --- Print size ----------------------------------------------------------------------------------------------------
+
+@dataclass
+class PrintCheck:
+    width_mm: float        # size of the saved image (tight bounding box, as export.save writes it)
+    height_mm: float
+    scale: float           # factor the image is scaled by to fit the print box (<= 1)
+    min_pt: float          # smallest text at print size
+    small: list            # (text, pt at print size) under the floor
+    floor_pt: float
+
+    @property
+    def ok(self) -> bool:
+        return not self.small
+
+    def as_dict(self) -> dict:
+        return {"saved_mm": [round(self.width_mm, 1), round(self.height_mm, 1)], "scale": round(self.scale, 3),
+                "min_pt": round(self.min_pt, 2), "floor_pt": self.floor_pt, "ok": self.ok,
+                "small": [[t, round(s, 2)] for t, s in self.small[:10]]}
+
+
+def print_size(fig, width_mm: float, max_height_mm: float, floor_pt: float = 6.0, pad_in: float = 0.02) -> PrintCheck:
+    """Every visible text of the figure, in points, once the saved image (tight box + pad, as savefig writes it)
+    is fitted into width_mm x max_height_mm (never enlarged). Texts tagged gid='tg-stamp' (draft stamps, left
+    out of final versions) are not counted."""
+    from matplotlib.text import Text
+
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    bb = fig.get_tightbbox(r)
+    w_in, h_in = bb.width + 2 * pad_in, bb.height + 2 * pad_in
+    scale = min(1.0, width_mm / 25.4 / w_in, max_height_mm / 25.4 / h_in)
+    hidden = set()  # axis texts of axes drawn without axes (maps): never rendered
+    for ax in fig.axes:
+        if not ax.axison:
+            for axis in (ax.xaxis, ax.yaxis):
+                hidden |= {id(axis.label), id(axis.offsetText)}
+                for tk in axis.get_major_ticks() + axis.get_minor_ticks():
+                    hidden |= {id(tk.label1), id(tk.label2)}
+    sizes, small = [], []
+    for t in fig.findobj(Text):
+        if not t.get_visible() or not t.get_text().strip() or t.get_gid() == "tg-stamp" or id(t) in hidden:
+            continue
+        if t.axes is not None and not t.get_window_extent(r).overlaps(fig.bbox):
+            continue  # a tick label outside the view is never drawn
+        if t.get_window_extent(r).width == 0:
+            continue
+        pt = t.get_fontsize() * scale
+        sizes.append(pt)
+        if pt < floor_pt - 1e-6:
+            small.append((t.get_text()[:40], pt))
+    return PrintCheck(w_in * 25.4, h_in * 25.4, scale, min(sizes) if sizes else float("nan"), small, floor_pt)

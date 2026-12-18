@@ -1,0 +1,12 @@
+id: demo-series
+work: demo
+status: draft
+title: Values by category, three units (synthetic)
+message: Demonstration of small multiples on synthetic data; it shows nothing.
+caption: >
+  Synthetic data. One panel per unit, one line per category; gaps are left as gaps.
+manuscript: Figure 2
+inputs: [synthetic_demo]
+output: null
+width: two_column
+height_mm: 55

@@ -1,0 +1,107 @@
+"""Local review of a work's figures (T109): every version of each figure, and saved feedback per round.
+
+- `manifest(work)`: figures in manuscript order, each with its versions oldest first (outside images the project
+  names, e.g. a coauthor's images and builds of each release (`column_version`), the figure's revisions r1, r2, … (T164, `lienzo.revisions`),
+  a build not yet recorded as «current», comparison images `out/<work>/compare-<id>-*.png`).
+- `server.serve(...)`: a standard-library HTTP server on 127.0.0.1 that serves the page, the images of the
+  manifest only, and stores comments in `review/feedback-<round>.json` (atomic writes).
+- `static.build(...)` (T113): the same page as a folder that opens with a double click (`tg review --static <dir>`).
+The page shows the main figures only (T183, 2026-12-14): specs the project numbers (its `number` hook), in number order, each with `kind` «manuscript», a `short` label (F1, F2…) and `newest`, the
+newest version that is not a comparison image: the default preferred version (T114). A figure relegated in round
+26_12_08a keeps its number, labelled «Figure N (relegated)». Proposals, candidates and promoted figures without a
+number stay in the engine, buildable, off the page; their saved comments stay in `comments/`.
+A revision is a change of the figure's image (decoded pixels, T122); the old engine tags with the same image are its
+`aliases`, so a comment that names one resolves on the page. Outside images and the comparison images are never
+merged.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from pathlib import Path
+
+from lienzo import REPO_ROOT, inputs, pack, projects, registry, revisions
+
+# Engine versions are figure revisions since T164 (lienzo.revisions): r1, r2, … per figure, from
+# config/revisions.yaml, images in out/revisions/<id>/. The engine tags v0.3.0-v0.22.0 that named versions before are
+# the revisions' aliases, so comments that name them still resolve (the legacy «current» of round 26_12_07a too).
+# Variant builds shown beside the current images (T137): out/<work>/variants/<tag>/<id>.png, listed as comparison
+# versions (never the default preferred version), so a prototype is judged side by side with today's figure.
+# The tags and labels come from the pack's review module (`VARIANTS`, T228), e.g. one build per colour proposal.
+VARIANTS: dict[str, str] = dict(getattr(pack.optional("review"), "VARIANTS", {}))
+FEEDBACK = REPO_ROOT / "review"
+ROUND = re.compile(r"^\d{2}_\d{2}_\d{2}[a-z]$")
+
+
+def number(spec) -> int | None:
+    """The figure's number on the review page, from its project (`number` hook, T226, T183), or
+    None for a figure the page leaves out."""
+    return projects.hook(spec.work, "number", lambda s: None)(spec)
+
+
+def column_version(label: str, work: str) -> tuple[str, str] | None:
+    """A `before_after` column (an outside image, e.g. a coauthor's build) as a review version (id, label), from the
+    work's project (`column_version` hook, T226), or None for a column the page leaves out."""
+    return projects.hook(work, "column_version", lambda lab: None)(label)
+
+
+def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | None = None,
+             store: Path | None = None) -> dict:
+    """{"figures": [{id, title, label, pub_caption, versions: [{id, label[, title], path[, aliases]}]}]}; only
+    existing files. Engine images are the figure's revisions (T164); a build not yet recorded is «current»."""
+    work = projects.review_work(work)
+    out_root = out_root or REPO_ROOT / "out"
+    reg = revisions.load() if reg is None else reg
+    store = store or out_root / "revisions"
+    cols = inputs.local_paths().get("before_after", {}).get(work, {})
+    figures = []
+    main = sorted((s for s in registry.all_specs(work) if number(s) is not None), key=lambda s: (number(s), s.id))
+    for s in main:
+        versions = []
+        for label, paths in cols.items():
+            col = column_version(label, work)
+            src = paths.get(s.id)
+            if col and src and inputs.thesis_path(src).exists():
+                versions.append({"id": col[0], "label": col[1], "path": str(inputs.thesis_path(src))})
+        revs = reg.get(s.id, [])
+        for r in revs:
+            img = revisions.image(s.id, r, store)
+            if img.exists():
+                versions.append({"id": r["rev"], "label": revisions.label(r), "title": revisions.hover(r),
+                                 "path": str(img), **({"aliases": list(r["aliases"])} if r.get("aliases") else {})})
+        engine = [v["id"] for v in versions if v["id"].startswith("r")]
+        cur = out_root / work / f"{s.id}.png"
+        if cur.exists() and (not revs or revisions.signature(cur) != revs[-1]["image"]):
+            versions.append({"id": "current", "label": "Current build (not recorded)",
+                             "title": "built after the latest revision; `tg record` makes it one", "path": str(cur)})
+            engine.append("current")
+        for c in sorted((out_root / work).glob(f"compare-{s.id}-*.png")):
+            versions.append({"id": "compare-" + c.stem.split("-", 2)[2], "label": "Comparison: "
+                             + c.stem.split("-", 2)[2].replace("_", " "), "path": str(c)})
+        for tag, vlabel in VARIANTS.items():
+            v = out_root / work / "variants" / tag / f"{s.id}.png"
+            if v.exists():
+                versions.append({"id": f"compare-variant_{tag}", "label": vlabel, "path": str(v)})
+        n = number(s)
+        label = f"Figure {n}" + (" (relegated)" if s.review == "relegated" else "")
+        newest = engine[-1] if engine else next((v["id"] for v in reversed(versions)
+                                                 if not v["id"].startswith("compare-")), None)
+        figures.append({"id": s.id, "title": s.title, "label": label, "kind": "manuscript", "short": f"F{n}",
+                        "newest": newest, "pub_caption": " ".join((s.pub_caption or s.caption).split()),
+                        "versions": versions})
+    return {"work": work, "figures": figures}
+
+
+def new_round(today: date | None = None, folder: Path = FEEDBACK) -> str:
+    """The next unused round name of today: yy_mm_dd plus a letter."""
+    d = (today or date.today()).strftime("%y_%m_%d")
+    return next_round(d, {p.stem.split("-", 1)[1] for p in folder.glob(f"feedback-{d}*.json")})
+
+
+def next_round(day: str, used: set) -> str:
+    """`day` (yy_mm_dd) plus the first letter whose round is not in `used`."""
+    for letter in "abcdefghijklmnopqrstuvwxyz":
+        if day + letter not in used:
+            return day + letter
+    raise RuntimeError("no round letter left for today")
