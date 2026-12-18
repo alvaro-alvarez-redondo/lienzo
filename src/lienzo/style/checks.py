@@ -181,7 +181,7 @@ def print_size(fig, width_mm: float, max_height_mm: float, floor_pt: float = 6.0
     r = fig.canvas.get_renderer()
     bb = fig.get_tightbbox(r)
     w_in, h_in = bb.width + 2 * pad_in, bb.height + 2 * pad_in
-    scale = min(1.0, width_mm / 25.4 / w_in, max_height_mm / 25.4 / h_in)
+    scale = float(min(1.0, width_mm / 25.4 / w_in, max_height_mm / 25.4 / h_in))
     hidden = set()  # axis texts of axes drawn without axes (maps): never rendered
     for ax in fig.axes:
         if not ax.axison:
@@ -197,7 +197,7 @@ def print_size(fig, width_mm: float, max_height_mm: float, floor_pt: float = 6.0
             continue  # a tick label outside the view is never drawn
         if t.get_window_extent(r).width == 0:
             continue
-        pt = t.get_fontsize() * scale
+        pt = float(t.get_fontsize() * scale)   # a plain float: details read the same with any numpy
         sizes.append(pt)
         if pt < floor_pt - 1e-6:
             small.append((t.get_text()[:40], pt))
@@ -253,12 +253,12 @@ def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_i
     pc = print_size(fig, width_mm, max_height_mm, floor_pt, pad_in=pad_in)
     out = [Check("minimum type size", "pass" if pc.ok else "fail",
                  f"min {pc.min_pt:.2f} pt at print size (floor {floor_pt})"
-                 + (f"; under it: {[(t, round(s, 2)) for t, s in pc.small[:5]]}" if pc.small else ""))]
+                 + (f"; under it: {[(t, round(float(s), 2)) for t, s in pc.small[:5]]}" if pc.small else ""))]
     keys = legend_keys(fig)
     if len(keys) >= 2:
         out += [c for c in check_categorical([k for k, _ in keys], pairs="all", surface=surface)
                 if c.name != "contrast vs surface"]
-    weak = [(k, round(contrast(k, surface), 2)) for k, e in keys
+    weak = [(k, round(float(contrast(k, surface)), 2)) for k, e in keys
             if contrast(k, surface) < CONTRAST_MIN and not (e and contrast(e, surface) >= CONTRAST_MIN)]
     out.append(Check("contrast vs surface", "fail" if weak else "pass",
                      f"keys below {CONTRAST_MIN}:1 with no outline: {weak}" if weak else "ok"))

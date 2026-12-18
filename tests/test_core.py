@@ -401,3 +401,35 @@ def test_a_folder_without_a_manifest_is_never_pruned_but_named(tmp_path, capsys)
     assert (dest / "figures" / "gone" / "r01.png").exists() and "figures/gone/r01.png" in err and "0.1.2" in err
     static.build(dest, "demo")                                              # now it has a manifest: no warning
     assert "figures/gone/r01.png" not in capsys.readouterr().err
+
+
+# --- 0.1.4: older records protect; plain numbers in details; old-format exceptions excuse nothing ------------------------
+
+def test_an_older_record_without_a_work_only_protects_its_files(tmp_path):
+    dest = tmp_path / "f"
+    (dest / "figures" / "x").mkdir(parents=True)
+    (dest / "figures" / "x" / "r01.png").write_bytes(b"another work's")
+    (dest / ".lienzo-static.json").write_text(json.dumps({"files": ["figures/x/r01.png"]}), encoding="utf-8")
+    assert static.written(dest, "static-demo", legacy="static") is None
+    assert static.prune(dest, "static-demo", set(), legacy="static", old_rule=("figures/**/*.png",)) == []
+    assert cli.main(["build", "--work", "demo"]) == 0
+    static.build(dest, "demo")
+    static.build(dest, "demo")
+    assert (dest / "figures" / "x" / "r01.png").exists() and (dest / ".lienzo-static.json").exists()
+
+
+def test_check_details_hold_plain_numbers():
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(6.89, 2))
+    ax.text(0.5, 0.5, "tiny", fontsize=2)
+    results = checks.figure(fig, width_mm=175, max_height_mm=230, floor_pt=6)
+    detail = next(c.detail for c in results if c.name == "minimum type size")
+    assert "np." not in detail and "('tiny', 2.0)" in detail
+    plt.close(fig)
+
+
+def test_an_exception_in_the_old_format_excuses_nothing_and_says_so(monkeypatch, capsys):
+    monkeypatch.setitem(pack.META, "check_exceptions",
+                        {"demo-x": [{"check": "contrast vs surface", "value": "keys below 3.0:1", "why": "old"}]})
+    assert pack.excused("demo-x", "default", "contrast vs surface", "keys below 3.0:1") is False
+    assert "demo-x" in capsys.readouterr().err

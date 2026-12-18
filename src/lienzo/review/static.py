@@ -83,27 +83,26 @@ def _manifest(dest: Path, key: str) -> Path:
 
 
 def written(dest: Path, key: str, legacy: str | None = None) -> set[str] | None:
-    """The files (relative to `dest`) the last run for `key` recorded writing there; the 0.1.2 manifest `legacy`
-    when the run left none of its own; None when there is no record at all."""
-    for p in (_manifest(dest, key), *([_manifest(dest, legacy)] if legacy else [])):
-        try:
-            return set(json.loads(p.read_text(encoding="utf-8")).get("files", []))
-        except (OSError, ValueError, AttributeError):
-            continue
-    return None
+    """The files (relative to `dest`) the last run for `key` recorded writing there, or None when it left no record.
+    An older record without a work (`legacy`, lienzo 0.1.2) is never read as this work's: its files count as another
+    record's, so they are protected, never pruned."""
+    try:
+        return set(json.loads(_manifest(dest, key).read_text(encoding="utf-8")).get("files", []))
+    except (OSError, ValueError, AttributeError):
+        return None
 
 
 def record_written(dest: Path, key: str, files: set[str], legacy: str | None = None) -> None:
+    """Record the files this run wrote; an older record (`legacy`) is left in place, still protecting its files."""
     _manifest(dest, key).write_text(json.dumps({"files": sorted(files)}, indent=0), encoding="utf-8")
-    if legacy:
-        _manifest(dest, legacy).unlink(missing_ok=True)
 
 
 def _others(dest: Path, key: str, legacy: str | None) -> set[str]:
-    """Every file another manifest in `dest` lists (another work's page, the other command): never removed."""
+    """Every file another record in `dest` lists (another work's page, the other command, an older record without a
+    work): never removed."""
     out: set[str] = set()
     for p in dest.glob(WRITTEN.format(key="*")):
-        if p.name not in (_manifest(dest, key).name, *([_manifest(dest, legacy).name] if legacy else [])):
+        if p.name != _manifest(dest, key).name:
             try:
                 out |= set(json.loads(p.read_text(encoding="utf-8")).get("files", []))
             except (OSError, ValueError, AttributeError):

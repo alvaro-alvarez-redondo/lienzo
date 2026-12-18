@@ -90,5 +90,24 @@ def check_exceptions(figure_id: str) -> list[dict]:
 def excused(figure_id: str, variant: str, check: str, detail: str) -> bool:
     """Whether the pack excuses this exact failure: the check is listed for the figure, the variant in its `value`,
     and the detail found now is the one recorded. Any other failure (a new value, another variant) is not excused."""
-    return any(e.get("check") == check and (e.get("value") or {}).get(variant) == detail
-               for e in check_exceptions(figure_id))
+    for e in check_exceptions(figure_id):
+        if e.get("check") != check:
+            continue
+        value = e.get("value")
+        if not isinstance(value, dict):         # an entry in an older format ({check, value: text}) excuses nothing
+            _warn_once(figure_id, check)
+            continue
+        if value.get(variant) == detail:
+            return True
+    return False
+
+
+_WARNED: set = set()
+
+
+def _warn_once(figure_id: str, check: str) -> None:
+    if (figure_id, check) not in _WARNED:
+        _WARNED.add((figure_id, check))
+        import sys
+        print(f"lienzo: pack exception for {figure_id}, «{check}», has no {{variant: detail}} value; it excuses "
+              f"nothing", file=sys.stderr)

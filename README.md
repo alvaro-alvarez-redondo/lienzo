@@ -28,12 +28,15 @@ contrast of each key against the surface (below 3:1 only with an outline). Data 
 (pins) and as flows and ledgers are drawn (sums). Warnings only: lightness band and chroma floor. Results go to the
 sidecar (`checks`). A pack may excuse a failing check for one figure (`check_exceptions` in `pack.yaml`: `{figure id: [{check,
 value: {variant: detail}, why}]}`, variants named as in `reference_images.yaml`: `default`, `palette=earth`, …): only
-that exact failure, in that variant, is excused (state `excused` in the sidecar); a new value stops the figure.
+that failure, in that variant, is excused (state `excused` in the sidecar). What is matched is the recorded detail:
+the worst pair for colour vision and greyscale, the keys below 3:1 for contrast, the smallest size and the first
+five small texts for type size. A change that leaves that summary as it was is not detected; one that changes it
+stops the figure.
 Everything else is a pack's rule.
 
 **Review folders.** `review --static DIR` and `--artifact DIR` record the files they write in
 `DIR/.lienzo-<static|artifact>-<work>.json` and on a rebuild remove only files their own previous run wrote, never a
-file another record in DIR lists. A folder with no record is never pruned: the files an older lienzo would have
+file another record in DIR lists (an older record without a work, from lienzo 0.1.2, only protects its files). A folder with no record is never pruned: the files an older lienzo would have
 removed are listed as a warning.
 
 **Data.** Figures draw values exactly as their pinned inputs hold them: no gap-filling, interpolation, modelling or
