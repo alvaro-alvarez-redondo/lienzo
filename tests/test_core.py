@@ -252,7 +252,7 @@ def test_review_folders_remove_only_what_they_wrote(tmp_path):
     static.build(dest, "demo")
     (dest / "figures" / "gone").mkdir()
     (dest / "figures" / "gone" / "r01.png").write_bytes(b"x")              # as if an earlier run had written it
-    static.record_written(dest, "static", static.written(dest, "static") | {"figures/gone/r01.png"})
+    static.record_written(dest, "static-demo", static.written(dest, "static-demo") | {"figures/gone/r01.png"})
     static.build(dest, "demo")
     assert not (dest / "figures" / "gone").exists()
     artifact.build(dest, "demo")
@@ -305,6 +305,21 @@ def _bad_workspace(tmp_path, exceptions: str = "") -> object:
     return run
 
 
+def _failures(run, tmp_path, fid):
+    """The required checks figure `fid` of the bad workspace fails, with their details: a build with every failure
+    excused, read back from its sidecar."""
+    code = ("import json, sys, tempfile\nfrom pathlib import Path\nfrom lienzo import cli, pack, registry\n"
+            "pack.excused = lambda *a: True\n"
+            f"spec = next(s for s in registry.all_specs('bad') if s.id == {fid!r})\n"
+            "d = Path(tempfile.mkdtemp()); cli.build(spec, d)\n"
+            f"side = json.loads((d / 'bad' / '{fid}.json').read_text(encoding='utf-8'))\n"
+            "print(json.dumps([c for c in side['checks'] if c['state'] == 'excused']))\n")
+    env = {**__import__("os").environ, "LIENZO_WORKSPACE": str(tmp_path / "ws")}
+    r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, env=env, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
 def test_a_build_stops_on_a_required_check_and_a_pack_may_list_an_exception(tmp_path):
     run = _bad_workspace(tmp_path)
     r = run("build", "--work", "bad", "--out", str(tmp_path / "o"))
@@ -315,11 +330,22 @@ def test_a_build_stops_on_a_required_check_and_a_pack_may_list_an_exception(tmp_
     assert (tmp_path / "o" / "bad" / "bad-fine.png").exists() and not (tmp_path / "o" / "bad" / "bad-reds.png").exists()
     side = json.loads((tmp_path / "o" / "bad" / "bad-fine.json").read_text(encoding="utf-8"))
     assert {c["check"] for c in side["checks"]} >= {"minimum type size", "contrast vs surface"}
-    run2 = _bad_workspace(tmp_path / "x", "check_exceptions:\n  bad-reds:\n    - {check: normal vision (all), value: dE}\n"
-                                          "    - {check: CVD separation (all), value: dE}\n"
-                                          "    - {check: greyscale neighbours, value: dL}\n")
+    # an exception excuses only the exact failure, for the variant it names (0.1.3)
+    fails = {c["check"]: c["detail"] for c in _failures(run, tmp_path, "bad-reds")}
+    entries = "".join(f"    - {{check: {json.dumps(k)}, value: {{default: {json.dumps(v)}}}, why: test}}\n"
+                      for k, v in fails.items())
+    run2 = _bad_workspace(tmp_path / "x", "check_exceptions:\n  bad-reds:\n" + entries)
     r = run2("build", "bad-reds", "--work", "bad", "--out", str(tmp_path / "o2"))
     assert r.returncode == 0, r.stderr
+    side = json.loads((tmp_path / "o2" / "bad" / "bad-reds.json").read_text(encoding="utf-8"))
+    assert {c["check"] for c in side["checks"] if c["state"] == "excused"} == set(fails)
+    other = entries.replace("value: {default:", "value: {palette=x:")
+    run3 = _bad_workspace(tmp_path / "y", "check_exceptions:\n  bad-reds:\n" + other)
+    assert run3("build", "bad-reds", "--work", "bad", "--out", str(tmp_path / "o3")).returncode == 1
+    changed = entries.replace('dE ', 'dE 9')
+    run4 = _bad_workspace(tmp_path / "z", "check_exceptions:\n  bad-reds:\n" + changed)
+    r = run4("build", "bad-reds", "--work", "bad", "--out", str(tmp_path / "o4"))
+    assert r.returncode == 1 and "not excused" in r.stderr
 
 
 def test_a_rebuild_never_prunes_its_page_and_still_refuses_comments_saved_in_it(tmp_path):
@@ -327,9 +353,51 @@ def test_a_rebuild_never_prunes_its_page_and_still_refuses_comments_saved_in_it(
     dest = tmp_path / "page"
     page = static.build(dest, "demo")
     static.build(dest, "demo")
-    assert page.exists() and page.name in static.written(dest, "static")
+    assert page.exists() and page.name in static.written(dest, "static-demo")
     saved = '<script id="tg-comments" type="application/json">{"rounds": [{"round": "26_01_01a"}]}</script>'
     page.write_text(page.read_text(encoding="utf-8").replace("</body>", saved + "</body>"), encoding="utf-8")
     with pytest.raises(RuntimeError, match="comments saved in the page"):
         static.build(dest, "demo")
     assert saved in page.read_text(encoding="utf-8")
+
+
+# --- 0.1.3: manifests per command and work; scatter keys; a folder without a manifest -----------------------------------
+
+def test_two_works_in_one_folder_never_remove_each_others_files(tmp_path):
+    dest = tmp_path / "shared"
+    (dest / "figures" / "a").mkdir(parents=True)
+    (dest / "figures" / "a" / "r01.png").write_bytes(b"a")
+    (dest / "other-figure_review.html").write_text("page of another work", encoding="utf-8")
+    static.record_written(dest, "static-other", {"figures/a/r01.png", "other-figure_review.html"})
+    static.record_written(dest, "static-demo", {"figures/a/r01.png"})      # the same file, listed by both
+    assert static.prune(dest, "static-demo", set()) == []
+    assert (dest / "figures" / "a" / "r01.png").exists()                   # another manifest lists it
+    assert cli.main(["build", "--work", "demo"]) == 0
+    static.build(dest, "demo")
+    static.build(dest, "demo")
+    assert (dest / "other-figure_review.html").read_text(encoding="utf-8") == "page of another work"
+    assert (dest / ".lienzo-static-demo.json").exists() and (dest / ".lienzo-static-other.json").exists()
+
+
+def test_scatter_keys_are_checked():
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots()
+    ax.scatter([0], [0], color="#D62728", label="A")
+    ax.scatter([1], [1], color="#D7302A", label="B")
+    ax.legend()
+    assert [k for k, _ in checks.legend_keys(fig)] == ["#d62728", "#d7302a"]
+    results = checks.figure(fig, width_mm=175, max_height_mm=230, floor_pt=6)
+    assert any(c.name.startswith("normal vision") and c.state == "fail" for c in results)
+    plt.close(fig)
+
+
+def test_a_folder_without_a_manifest_is_never_pruned_but_named(tmp_path, capsys):
+    assert cli.main(["build", "--work", "demo"]) == 0
+    dest = tmp_path / "old"
+    (dest / "figures" / "gone").mkdir(parents=True)
+    (dest / "figures" / "gone" / "r01.png").write_bytes(b"old")
+    static.build(dest, "demo")
+    err = capsys.readouterr().err
+    assert (dest / "figures" / "gone" / "r01.png").exists() and "figures/gone/r01.png" in err and "0.1.2" in err
+    static.build(dest, "demo")                                              # now it has a manifest: no warning
+    assert "figures/gone/r01.png" not in capsys.readouterr().err

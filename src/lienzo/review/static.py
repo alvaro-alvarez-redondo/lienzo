@@ -74,27 +74,56 @@ def file_name(vid: str, folder: str, work: str | None = None) -> str:
     return name
 
 
-WRITTEN = ".lienzo-{what}.json"               # in DEST: the files the last run of the command wrote there
+WRITTEN = ".lienzo-{key}.json"                # in DEST: the files the last run of a command for a work wrote there
+# (key «static-<work>» or «artifact-<work>»); lienzo 0.1.2 wrote one per command, «.lienzo-static.json»
 
 
-def written(dest: Path, what: str) -> set[str]:
-    """The files (relative to `dest`) the last run of `what` (static, artifact) recorded writing there."""
-    p = dest / WRITTEN.format(what=what)
-    try:
-        return set(json.loads(p.read_text(encoding="utf-8")).get("files", []))
-    except (OSError, ValueError, AttributeError):
-        return set()
+def _manifest(dest: Path, key: str) -> Path:
+    return dest / WRITTEN.format(key=key)
 
 
-def record_written(dest: Path, what: str, files: set[str]) -> None:
-    (dest / WRITTEN.format(what=what)).write_text(json.dumps({"files": sorted(files)}, indent=0), encoding="utf-8")
+def written(dest: Path, key: str, legacy: str | None = None) -> set[str] | None:
+    """The files (relative to `dest`) the last run for `key` recorded writing there; the 0.1.2 manifest `legacy`
+    when the run left none of its own; None when there is no record at all."""
+    for p in (_manifest(dest, key), *([_manifest(dest, legacy)] if legacy else [])):
+        try:
+            return set(json.loads(p.read_text(encoding="utf-8")).get("files", []))
+        except (OSError, ValueError, AttributeError):
+            continue
+    return None
 
 
-def prune(dest: Path, what: str, wanted: set[str]) -> None:
-    """Remove the files the last run of `what` wrote that this run does not, never any other file; then every
-    folder of those files left with nothing but Drive's leftovers."""
+def record_written(dest: Path, key: str, files: set[str], legacy: str | None = None) -> None:
+    _manifest(dest, key).write_text(json.dumps({"files": sorted(files)}, indent=0), encoding="utf-8")
+    if legacy:
+        _manifest(dest, legacy).unlink(missing_ok=True)
+
+
+def _others(dest: Path, key: str, legacy: str | None) -> set[str]:
+    """Every file another manifest in `dest` lists (another work's page, the other command): never removed."""
+    out: set[str] = set()
+    for p in dest.glob(WRITTEN.format(key="*")):
+        if p.name not in (_manifest(dest, key).name, *([_manifest(dest, legacy).name] if legacy else [])):
+            try:
+                out |= set(json.loads(p.read_text(encoding="utf-8")).get("files", []))
+            except (OSError, ValueError, AttributeError):
+                pass
+    return out
+
+
+def prune(dest: Path, key: str, wanted: set[str], legacy: str | None = None,
+          old_rule: tuple[str, ...] = ()) -> list[str]:
+    """Remove the files the last run for `key` wrote that this run does not, never a file another manifest lists or
+    any other file; then every folder of those files left with nothing but Drive's leftovers. With no record of an
+    earlier run nothing is removed: the files lienzo before 0.1.2 would have removed (`old_rule` glob patterns, not
+    wanted, listed by no manifest) are returned, for a warning. Returns them (or [])."""
+    before = written(dest, key, legacy)
+    keep = wanted | _others(dest, key, legacy)
+    if before is None:
+        return sorted({rel for pat in old_rule for p in dest.glob(pat) if p.is_file()
+                       and (rel := str(p.relative_to(dest)).replace("\\", "/")) not in keep})
     folders = set()
-    for rel in written(dest, what) - wanted:
+    for rel in before - keep:
         p = dest / rel
         if p.is_file():
             p.unlink()
@@ -109,6 +138,16 @@ def prune(dest: Path, what: str, wanted: set[str]) -> None:
             for f in rest:
                 f.unlink()
             d.rmdir()
+    return []
+
+
+def warn_stale(dest: Path, stale: list[str]) -> None:
+    """Tell the user which files an older lienzo would have removed: lienzo never guesses, the user decides."""
+    if stale:
+        import sys
+        print(f"lienzo: no record of an earlier build in {dest}; lienzo before 0.1.2 would have removed these "
+              f"{len(stale)} file(s), which this build does not use (remove them yourself if they are stale):\n  "
+              + "\n  ".join(stale), file=sys.stderr)
 
 
 def _status(p: Path) -> str:
@@ -231,14 +270,15 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
             target.write_text(body, encoding="utf-8")
         wanted.add(target)
     rels = {str(p.relative_to(dest)).replace("\\", "/") for p in wanted} | {page.name}   # the page is never pruned
-    prune(dest, "static", rels)                # only what the last run wrote here: old images and their folders
+    key = f"static-{work}"
+    warn_stale(dest, prune(dest, key, rels, legacy="static", old_rule=("figures/**/*.png", "figures/**/example.js")))
     comments.mkdir(parents=True, exist_ok=True)
     html = embed(public)
     _no_embedded(page)                        # again: nothing was saved into the page while the images were copied
     tmp = page.with_suffix(".tmp")
     tmp.write_text(html, encoding="utf-8")
     tmp.replace(page)
-    record_written(dest, "static", rels)
+    record_written(dest, key, rels, legacy="static")
     for old in projects.hook(work, "OLD_PAGE_NAMES", ()):   # the page's earlier names, removed by a rebuild
         (dest / old.format(work=work)).unlink(missing_ok=True)
     return page

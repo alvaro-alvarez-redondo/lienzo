@@ -213,6 +213,7 @@ PRINT_DEFAULT = {"max_height_mm": 230.0, "floor_pt": 6.0}
 def legend_keys(fig) -> list[tuple[str, str | None]]:
     """[(colour, edge colour or None)] of every legend key of the figure (figure and axes legends), in order, each
     colour once: the categories a reader must tell apart."""
+    from matplotlib.collections import Collection
     from matplotlib.colors import to_hex, to_rgba
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
@@ -232,6 +233,12 @@ def legend_keys(fig) -> list[tuple[str, str | None]]:
                 if isinstance(c, str) and c.lower() == "none":
                     c = h.get_markeredgecolor()
                 face = to_hex(to_rgba(c))
+            elif isinstance(h, Collection):           # scatter keys (PathCollection) and other collections
+                fc, ec, lw = h.get_facecolor(), h.get_edgecolor(), h.get_linewidth()
+                face = to_hex(fc[0]) if len(fc) and fc[0][3] > 0 else None
+                edge = to_hex(ec[0]) if len(ec) and ec[0][3] > 0 and len(lw) and lw[0] > 0 else None
+                if face is None:
+                    face, edge = edge, None
             if face and face not in seen:
                 seen.add(face)
                 out.append((face, edge))
@@ -259,6 +266,10 @@ def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_i
     return out
 
 
-def failures(results: list[Check], excepted=frozenset()) -> list[Check]:
-    """The required checks that failed, leaving out those the pack excepts for this figure."""
-    return [c for c in results if c.level == REQUIRED and c.state == "fail" and c.name not in excepted]
+def failures(results: list[Check], excused=lambda check: False) -> list[Check]:
+    """The required checks that failed. A failure `excused(check)` accepts (the pack's exact exception) is marked
+    `excused` instead and left out."""
+    for c in results:
+        if c.level == REQUIRED and c.state == "fail" and excused(c):
+            c.state = "excused"
+    return [c for c in results if c.level == REQUIRED and c.state == "fail"]

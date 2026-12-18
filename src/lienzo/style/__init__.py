@@ -127,6 +127,14 @@ def variant_tag(profile: str | None = None) -> str | None:
     return "+".join(diff) or None
 
 
+def variant_name(profile: str | None = None) -> str:
+    """The run's variant, named as `reference_images.yaml` names it: «palette=earth», several joined by «+» (the
+    switches that differ from the profile's defaults), or «default»."""
+    prof = _profile(profile or _current)
+    defaults = getattr(prof, "SWITCHES", {}) if prof is not None else HOUSE_SWITCHES
+    return "+".join(f"{k}={v}" for k, v in sorted(OVERRIDES.items()) if defaults.get(k) != v) or "default"
+
+
 def apply(profile: str = "house") -> None:
     """Apply the house style, then a profile of the pack on top of it. Keys a profile sets are first reset
     to matplotlib's defaults, so figures built one after another never inherit another profile's settings."""

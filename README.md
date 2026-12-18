@@ -26,8 +26,15 @@ minimum type size at print size (the profile's `PRINT`, else 6 pt with the figur
 colour vision of its legend keys (colour-vision-deficiency and normal-vision separations, greyscale neighbours);
 contrast of each key against the surface (below 3:1 only with an outline). Data integrity is checked as inputs load
 (pins) and as flows and ledgers are drawn (sums). Warnings only: lightness band and chroma floor. Results go to the
-sidecar (`checks`). A pack may excuse a failing check for one figure, listed with the value that fails
-(`check_exceptions` in `pack.yaml`: `{figure id: [{check, value, why}]}`); everything else is a pack's rule.
+sidecar (`checks`). A pack may excuse a failing check for one figure (`check_exceptions` in `pack.yaml`: `{figure id: [{check,
+value: {variant: detail}, why}]}`, variants named as in `reference_images.yaml`: `default`, `palette=earth`, …): only
+that exact failure, in that variant, is excused (state `excused` in the sidecar); a new value stops the figure.
+Everything else is a pack's rule.
+
+**Review folders.** `review --static DIR` and `--artifact DIR` record the files they write in
+`DIR/.lienzo-<static|artifact>-<work>.json` and on a rebuild remove only files their own previous run wrote, never a
+file another record in DIR lists. A folder with no record is never pruned: the files an older lienzo would have
+removed are listed as a warning.
 
 **Data.** Figures draw values exactly as their pinned inputs hold them: no gap-filling, interpolation, modelling or
 correction. A real input is pinned by the SHA-256 of its file; synthetic inputs are for development and their figures

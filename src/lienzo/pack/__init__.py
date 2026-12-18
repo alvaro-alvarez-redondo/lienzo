@@ -80,7 +80,15 @@ def custom_module():
     return optional("custom")
 
 
-def check_exceptions(figure_id: str) -> set[str]:
-    """The required checks the pack excepts for one figure (`check_exceptions` in pack.yaml: {figure id: [{check,
-    value, why}]}): each listed with the failing value, so the owner sees what is excused."""
-    return {e["check"] for e in (META.get("check_exceptions") or {}).get(figure_id, [])}
+def check_exceptions(figure_id: str) -> list[dict]:
+    """The failures of required checks the pack excuses for one figure (`check_exceptions` in pack.yaml: {figure id:
+    [{check, value: {variant: failing detail}, why}]}); a variant is named as in `reference_images.yaml`
+    (`default`, `palette=earth`, …)."""
+    return list((META.get("check_exceptions") or {}).get(figure_id, []))
+
+
+def excused(figure_id: str, variant: str, check: str, detail: str) -> bool:
+    """Whether the pack excuses this exact failure: the check is listed for the figure, the variant in its `value`,
+    and the detail found now is the one recorded. Any other failure (a new value, another variant) is not excused."""
+    return any(e.get("check") == check and (e.get("value") or {}).get(variant) == detail
+               for e in check_exceptions(figure_id))

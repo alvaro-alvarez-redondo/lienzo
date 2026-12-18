@@ -59,16 +59,19 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     width = (prof.WIDTH_MM if prof is not None else style.WIDTH_MM)[spec.width]
     results = checks.figure(fig, width_mm=width, max_height_mm=box["max_height_mm"], floor_pt=box["floor_pt"],
                             pad_in=export.PAD_IN)
+    variant = style.variant_name(spec.style)
+    failed = checks.failures(results, lambda c: pack.excused(spec.id, variant, c.name, c.detail))
     fig._tg_checks = [{"check": c.name, "state": c.state, "level": c.level, "detail": c.detail} for c in results]
-    failed = checks.failures(results, pack.check_exceptions(spec.id))
+    fig._tg_variant = variant
     if failed:                                # a figure that stops is closed, so failed builds hold no memory
         import matplotlib.pyplot as plt
         plt.close(fig)
     if any(c.name == "minimum type size" for c in failed):
-        raise PrintSizeError(f"{spec.id}: text under {box['floor_pt']} pt at print size: "
+        raise PrintSizeError(f"{spec.id} ({variant}): text under {box['floor_pt']} pt at print size: "
                              f"{next(c.detail for c in failed if c.name == 'minimum type size')}")
     if failed:
-        raise CheckError(f"{spec.id}: required check failed: " + "; ".join(f"{c.name}: {c.detail}" for c in failed))
+        raise CheckError(f"{spec.id} ({variant}): required check failed (not excused for this variant and value): "
+                         + "; ".join(f"{c.name}: {c.detail}" for c in failed))
     if inspect is not None:
         inspect(fig)
     written = export.save(fig, spec, prints, out_root)

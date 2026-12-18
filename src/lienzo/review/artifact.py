@@ -104,13 +104,15 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
     html = static.embed(public)
     title = re.search(r"<title>.*?</title>", html).group(0)
     files["index.html"] = html.replace(title, title + "\n" + SEARCH, 1).encode("utf-8")
+    key = f"artifact-{work}"
     if dest.exists():                         # only what the last run wrote here, never other files
-        static.prune(dest, "artifact", set(files))
+        static.warn_stale(dest, static.prune(dest, key, set(files), legacy="artifact",
+                                             old_rule=("**/*.webp", "**/example.js")))
     for rel, body in files.items():
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
-    static.record_written(dest, "artifact", set(files))
+    static.record_written(dest, key, set(files), legacy="artifact")
     return {"page": dest / "index.html", "files": len(files), "bytes": sum(len(b) for b in files.values())}
 
 
