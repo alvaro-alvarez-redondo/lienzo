@@ -54,7 +54,7 @@ ROUND_KEYS = ("round", "work", "round_status", "reviewer", "entries", "proposal_
 # The key order of the files the desktop page writes (comments/feedback-<round>-<name>-<yy_mm_dd_hhmm>.json): the db
 # hands documents back with their keys sorted, so filing puts them back in this order; unknown keys follow as given.
 ORDER = {"round": ("format", "round", "work", "round_status", "reviewer", "created", "updated", "entries",
-                   "proposal_comments", "custom_palettes", "submitted"),
+                   "proposal_comments", "custom_palettes", "preferred_palette", "submitted"),   # 0.1.9
          "entry": ("figure", "version", "comment", "timestamp", "status", "regions", "preferred_version",
                    "preferred_source"),
          "region": ("id", "version", "x", "y", "w", "h", "comment", "timestamp"),

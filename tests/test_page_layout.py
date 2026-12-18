@@ -35,7 +35,7 @@ def test_sidebar_and_main_pane_scroll_on_their_own():
 
 def test_bars_are_slimmer():
     css = _css(static.PAGE.read_text(encoding="utf-8"))
-    assert "--bar-h: 40px; --sidebar-w: 216px;" in css          # were 56 and 272
+    assert "--bar-h: 40px; --sidebar-w: 176px;" in css          # were 56 and 272; the sidebar 216 until 0.1.9
     assert "height: 32px" in _rule(css, ".row")                  # rows were 44
 
 

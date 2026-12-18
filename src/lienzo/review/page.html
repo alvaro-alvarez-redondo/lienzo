@@ -22,7 +22,7 @@
   --red: #C4001A; --red-soft: #FBE3E3; --green: #1B7A35; --green-soft: #E3F5E8;
   --preferred: #9A5B00; --region: #C8321F;
   --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 6px 20px rgba(0, 0, 0, .06);
-  --bar-h: 40px; --sidebar-w: 216px; --inspector-w: 380px; --r: 12px;
+  --bar-h: 40px; --sidebar-w: 176px; --inspector-w: 380px; --r: 12px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -67,10 +67,6 @@ code, .hex { font-family: var(--mono); font-size: .92em; }
 .btn.destructive { color: var(--red); }
 .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .btn.icon { padding: 0; width: 44px; }
-.seg { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 0; }
-.seg button { font: inherit; font-weight: 500; min-height: 44px; min-width: 88px; padding: 0 14px; border: 0; margin: 0;
-              background: transparent; color: var(--label); border-radius: 10px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--content); box-shadow: inset 0 0 0 1px var(--separator-strong); font-weight: 600; }
 select, input[type="text"], textarea { font: inherit; color: var(--label); background: var(--field);
        border: 1px solid var(--separator-strong); border-radius: 9px; }
 select { min-height: 44px; padding: 0 10px; max-width: 100%; }
@@ -120,11 +116,32 @@ body { overflow: hidden; }
 .sidebar .gh { height: 0; border-top: 1px solid var(--separator); margin: 6px 10px; }   /* a line, no title */
 .sidebar .gh:first-child { border-top: 0; margin: 0; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
-/* the combined page: a section per review category, its title above its figures, and a selector that jumps to one */
+/* the combined page: a section per review category, its title above its figures, and a filter (0.1.9): one toggle per
+   category, any number on; only the figures of the categories on are listed (none on: no figure) */
 .sidebar .ch { margin: 8px 14px 4px; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--label-2);
                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sidebar .catsel { display: block; width: calc(100% - 12px); min-height: 32px; margin: 6px 6px 0; font-size: 13px; }
-.app.rail .sidebar .ch, .app.rail .sidebar .catsel { display: none; }
+.cats { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 6px 2px; }
+.cats button { font: inherit; font-size: 12px; font-weight: 600; min-height: 28px; max-width: 100%; padding: 0 9px;
+               border: 1px solid var(--separator-strong); border-radius: 999px; background: transparent;
+               color: var(--label-2); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cats button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.sidebar .none { margin: 8px 14px; font-size: 12px; color: var(--label-2); }
+.app.rail .sidebar .ch, .app.rail .sidebar .cats, .app.rail .sidebar .none { display: none; }
+/* the colour proposals: one header row that folds them (its icon the preferred palette), a star on each to prefer it */
+button.row { width: calc(100% - 12px); border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.ghead .t { font-weight: 600; }
+.ghead .chev { transition: transform .12s; }
+.ghead[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.sidebar li { position: relative; }
+.sidebar .pstar { position: absolute; top: 4px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center;
+                  padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--label-3); cursor: pointer;
+                  opacity: 0; }
+.sidebar li:hover .pstar, .sidebar .pstar:focus-visible, .sidebar .pstar[aria-pressed="true"] { opacity: 1; }
+.sidebar .pstar[aria-pressed="true"] { color: var(--preferred); }
+.row[aria-current="page"] + .pstar { color: var(--on-accent); }
+.row.palrow { padding-right: 32px; }
+.app.rail .pstar { display: none; }
+.app.rail .row.palrow { padding: 0; }
 .row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center;
        column-gap: 6px; height: 32px; margin: 1px 6px; padding: 0 8px 0 0; border-radius: 8px; color: var(--label);
        font-size: 13px; text-decoration: none; }
@@ -160,12 +177,20 @@ body { overflow: hidden; }
 .grip:hover::before, .grip:focus-visible::before { width: 3px; left: 6px; background: var(--accent); }
 .inspector { position: sticky; top: 0; max-height: calc(100vh - var(--bar-h) - 60px);   /* the pane's padding */
              overflow-y: auto; min-width: 0; padding: 2px 2px 8px; }
-.fhead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
 .title { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; margin-top: 2px; }
-.pref { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 10px; }
-.tools .grp { display: inline-flex; align-items: center; gap: 4px; }
-.zl { min-width: 64px; text-align: center; font-size: 13px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+/* the figure's cards (0.1.9): its title, its caption (folded until clicked), its preferred version */
+.tcard .title { font-size: 18px; margin-top: 2px; }
+.pref { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.pcard select { width: 100%; }
+details.capcard[open] > summary { margin-bottom: 8px; }
+.maincol > .tcard { margin-bottom: 10px; }
+.zoombar { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 2px;
+           padding: 3px; border-radius: 10px; background: var(--bar); border: 1px solid var(--separator);
+           box-shadow: var(--shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.zoombar .btn { min-height: 32px; height: 32px; min-width: 32px; width: 32px; padding: 0; border-radius: 7px; background: transparent; }
+.zoombar .btn:hover { background: var(--fill); }
+.zl { min-width: 48px; text-align: center; font-size: 12px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.markbtn { margin-top: 8px; }
 .versions { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 10px; margin: 0 -4px; }
 .vcard { position: relative; flex: 0 0 auto; width: 136px; padding: 6px; border-radius: 11px; border: 1px solid var(--separator);
          background: var(--content); color: var(--label); font: inherit; text-align: left; cursor: pointer; }
@@ -178,7 +203,7 @@ body { overflow: hidden; }
 .vcard.compared { border-color: var(--label-2); box-shadow: 0 0 0 2px var(--label-2); }
 .vcard .star { position: absolute; top: 5px; right: 6px; color: var(--preferred); filter: drop-shadow(0 0 2px var(--content)); }
 .vcard .star.default { opacity: .55; }
-.view { display: grid; gap: 12px; }
+.view { position: relative; display: grid; gap: 12px; }
 .view.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .pane { background: var(--content); border: 1px solid var(--separator); border-radius: var(--r); overflow: hidden; min-width: 0; }
 .pane .cap { font-size: 12px; color: var(--label-2); padding: 8px 12px; border-bottom: 1px solid var(--separator);
@@ -293,7 +318,11 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
 @media (max-width: 1100px) {
   .work, .work.noinsp { grid-template-columns: minmax(0, 1fr); }
   .grip { display: none; }
-  .inspector { position: static; max-height: none; margin-top: 14px; }
+  /* one column: the figure's cards above the figure, the comments below it */
+  .inspector { display: contents; }
+  .ins-meta { order: -1; }
+  .maincol { order: 0; }
+  .ins-notes { order: 1; margin-top: 14px; }
 }
 @media (max-width: 1100px) { .pbody { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) {
@@ -310,7 +339,6 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--separator); }
   .content { padding: 14px 12px 32px; }
   .view.two { grid-template-columns: minmax(0, 1fr); }
-  .seg button { min-width: 72px; }
 }
 </style>
 </head>
@@ -326,6 +354,9 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
     <div class="states"><span class="status" id="saveState" role="status" aria-live="polite"></span></div>
     <button class="btn plain" id="tName" type="button" title="Change the reviewer's name"></button>
     <button class="btn prominent" id="tSave" type="button" title="Download the round as a file, mark it finished and start an empty round">Save</button>
+    <button class="btn plain icon" id="tInsp" type="button" aria-pressed="true" aria-label="Hide the comments (C)" title="Hide the comments (C)" hidden>
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="12.25" y1="4" x2="12.25" y2="16" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
   </div>
 </header>
 <div class="app" id="app">
@@ -364,7 +395,10 @@ adds `custom_palettes` to a round: {palette: proposal key ("" the engine)}, the 
    «Custom» combination is taken from (absent: every palette from the engine); its comments are proposal «custom».
 a value may also name one of Custom's own palettes (M.custom_options, a key of the pack's); absent, a role
    with a default option of its own takes it.  : a role with neither is
-   greyscale (M.grey), the neutral start of a pack with no Custom; the value "grey" names it. */
+   greyscale (M.grey), the neutral start of a pack with no Custom; the value "grey" names it.
+   0.1.9 adds `preferred_palette` to a round: the colour proposal the reviewer prefers (its sidebar key: "engine",
+   a proposal's key, "custom"), which the page shows first; null or absent: none chosen. Files without it read as
+   before. The page no longer sets a figure's `status` (0.1.9); a saved "done" is kept as it is. */
 const TG = (() => {
   const FORMAT = 2;
   const ROUND_RE = /^\d\d_\d\d_\d\d[a-z]$/;
@@ -379,7 +413,7 @@ const TG = (() => {
   }
   function blank(work, round, reviewer) {
     return { format: FORMAT, round, work, round_status: "in_progress", reviewer: reviewer || "", created: now(),
-             updated: now(), entries: [], proposal_comments: [], custom_palettes: {} };
+             updated: now(), entries: [], proposal_comments: [], custom_palettes: {}, preferred_palette: null };
   }
   /* Any saved round (format 1 or 2) as the page works on it; the input is never changed. */
   function normalise(raw) {
@@ -399,6 +433,7 @@ const TG = (() => {
     for (const c of d.proposal_comments) c.comment = str(c.comment);
     const cp = d.custom_palettes;
     d.custom_palettes = cp && typeof cp === "object" && !Array.isArray(cp) ? cp : {};
+    if (typeof d.preferred_palette !== "string" || !d.preferred_palette) d.preferred_palette = null;
     if (!d.round_status) d.round_status = "in_progress";
     return d;
   }
@@ -437,6 +472,20 @@ const TG = (() => {
   function preferred(fb, fid) {      // the version the reviewer chose, or null
     const e = entry(fb, fid, "all");
     return e && e.preferred_source !== "default" ? e.preferred_version || null : null;
+  }
+  /* The category filter (0.1.9): the figures of the categories on (`on`, a Set of ids); a page without categories
+     lists every figure; with categories and none on, none. */
+  function shownFigures(figures, cats, on) {
+    if (!cats || !cats.length) return figures.slice();
+    return figures.filter((f) => on.has(f.category));
+  }
+  /* The version a figure opens on: the reviewer's preferred version, else its build with the preferred palette
+     (`palVersion`, a version id or null), else the newest engine build. */
+  function startIndex(fb, f, palVersion) {
+    const p = f.versions.findIndex((v) => v.id === canon(f, preferred(fb, f.id)));
+    if (p >= 0) return p;
+    const q = palVersion ? f.versions.findIndex((v) => v.id === palVersion) : -1;
+    return q >= 0 ? q : defaultIndex(f);
   }
   function effective(fb, f) {        // id: as the page shows it; raw: as stored (files are never rewritten)
     const p = preferred(fb, f.id);
@@ -568,6 +617,7 @@ const TG = (() => {
     const out = clone(fb);
     out.format = FORMAT;
     if (!Array.isArray(out.proposal_comments)) out.proposal_comments = [];
+    if (!("preferred_palette" in out)) out.preferred_palette = null;
     for (const f of man.figures) {
       let e = out.entries.find((x) => x.figure === f.id && x.version === "all");
       if (!e) {
@@ -609,6 +659,7 @@ const TG = (() => {
     return out;
   }
   return { FORMAT, ROUND_RE, now, slug, blank, normalise, entry, ensure, figureCount, newest, defaultIndex, canon,
+           shownFigures, startIndex,
            labelOf, preferred, effective, findProposal, setProposal, proposalCount, total, merge, since, exported,
            nextRound, earlierFor, earlierForProposal, setEdit, edits, hexOf, oklab, labHex, lchHex, hueOf, through, tint, paint };
 })();
@@ -655,6 +706,13 @@ const picked = {};                                 // proposal key -> palette ro
 const LSKEY = () => `tg-review-${M.work}-${M.round}`;
 const RKEY = () => `tg-review-round-${M.work}`;     // the round this browser moved on to after a Save
 const PKEY = () => `tg-proposal-${M.work}`;         // the proposal last shown ("" is the engine's palettes)
+/* 0.1.9: the sidebar's category filter (the ids on, JSON), the colour proposals folded or not, and the preferred
+   palette (its sidebar key; "" none chosen), each kept in this browser, so they survive a reload and a Save. */
+const CKEY = () => `tg-review-cats-${M.work}`;
+const GKEY = () => `tg-review-palettes-${M.work}`;
+const FKEY = () => `tg-review-palette-${M.work}`;
+let catOn = new Set(), palOpen = false, PREF = null;
+const capOpen = {};                                // figure id -> its caption unfolded (folded until clicked)
 const reviewer = () => store.get("tg-review-reviewer") || memName;
 const fileName = () => (STATIC ? `feedback-${M.round}-${TG.slug(reviewer())}.json` : `feedback-${M.round}.json`);
 const typing = (el) => !!el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || el.tagName === "SELECT" || el.isContentEditable);
@@ -665,6 +723,7 @@ const ICON = {
   star: (s) => svgIcon('<path fill="currentColor" d="M8 1.3l2.03 4.12 4.55.66-3.29 3.21.78 4.53L8 11.68l-4.07 2.14.78-4.53L1.42 6.08l4.55-.66z"/>', s || 14),
   minus: svgIcon('<path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
   plus: svgIcon('<path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
+  chev: `<span class="chev">${svgIcon('<path d="M6 3.5L10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 14)}</span>`,
   fit: svgIcon('<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 18),
 };
 function today() {
@@ -690,6 +749,12 @@ $("tName").onclick = async () => {
   if (await askName(true)) { FB.reviewer = reviewer(); paintBar(); touched(null); }
 };
 $("tSave").onclick = () => saveRound();
+$("tInsp").onclick = () => toggleInspector();
+function paintInsp() {               // the bar's comments button: shown with a figure only
+  const t = $("tInsp"), l = inspOpen ? "Hide the comments (C)" : "Show the comments (C)";
+  t.hidden = !(items[cur] && items[cur].type === "figure");
+  t.setAttribute("aria-pressed", String(inspOpen)); t.setAttribute("aria-label", l); t.title = l;
+}
 
 /* ---------- dialogs ---------- */
 function ask(title, text, ok) {
@@ -778,23 +843,44 @@ async function saveRound() {
   await startRound();
   if (ART) await dbDraft();                        // the empty round replaces the sent one as the draft
   state(`Round ${done} ${where} as ${name} · empty round ${M.round}`, "ok");
-  show(cur, true);
+  if (cur >= 0) show(cur, true); else showNone();
 }
 
 /* ---------- rounds ---------- */
 async function startRound() {
   M.round = TG.nextRound(today(), new Set([M.round]), M.round);
   store.set(RKEY(), M.round);
-  FB = TG.blank(M.work, M.round, reviewer()); paintBar();
+  FB = TG.blank(M.work, M.round, reviewer()); FB.preferred_palette = PREF; paintBar();
 }
 
 /* ---------- sidebar ---------- */
 function buildItems() {
   const ps = M.proposals || [];
-  items = [...ps.map((p) => ({ type: "proposal", key: pkeyOf(p), p })),
-           ...(ps.length || Object.keys(M.grey || {}).length   // ; a blank pack shows its Custom alone
-             ? [{ type: "proposal", key: CUSTOM, get p() { return customProposal(); } }] : []),
-           ...M.figures.map((f) => ({ type: "figure", f }))];
+  let pals = [...ps.map((p) => ({ type: "proposal", key: pkeyOf(p), p })),
+              ...(ps.length || Object.keys(M.grey || {}).length   // ; a blank pack shows its Custom alone
+                ? [{ type: "proposal", key: CUSTOM, get p() { return customProposal(); } }] : [])];
+  const want = store.get(FKEY());
+  PREF = want && pals.some((x) => x.key === want) ? want : null;
+  if (PREF) pals = [...pals.filter((x) => x.key === PREF), ...pals.filter((x) => x.key !== PREF)];
+  items = [...pals, ...M.figures.map((f) => ({ type: "figure", f }))];
+}
+const keyOf = (it) => (!it ? null : it.type === "figure" ? "f:" + it.f.id : "p:" + it.key);
+/* the palette the sidebar's icon shows when none is preferred: Custom, the engine's default, else the first */
+const defaultPalette = () => (items.some((x) => x.key === CUSTOM) ? CUSTOM : (items.find((x) => x.type === "proposal") || {}).key);
+function palVersion() {              // the version id of the preferred palette's build of a figure, or null
+  const it = PREF && items.find((x) => x.type === "proposal" && x.key === PREF);
+  return it && it.p.version ? it.p.version : null;
+}
+/* The preferred palette (0.1.9): listed first, its builds shown first in every figure, kept in this browser and in
+   the round (`preferred_palette`); null unsets it. No rebuild: the page does it at once. */
+function setPreferredPalette(k) {
+  const was = keyOf(items[cur]);
+  store.set(FKEY(), k || "");
+  buildItems();
+  if (was) cur = Math.max(0, items.findIndex((x) => keyOf(x) === was));
+  FB.preferred_palette = PREF; sel = {};
+  touched(null);
+  if (was) show(cur, true);
 }
 /* «Custom» : each palette taken from the proposal the reviewer chooses (FB.custom_palettes), with the colours
    proposed in that proposal's own panel; its colours can then be changed in Custom itself, as in any proposal (8).
@@ -861,42 +947,82 @@ function customProposal() {
            ...(mc ? { changes: mc.changes } : {}),
            character: customText("character") };
 }
+const filterCats = () => ((M.categories || []).length > 1 ? M.categories : []);   // one category: no filter
+const shownIds = () => new Set(TG.shownFigures(M.figures, filterCats(), catOn).map((f) => f.id));
+const listed = (k, ids) => { const it = items[k]; return !!it && (it.type === "proposal" ? palOpen : ids.has(it.f.id)); };
+const miniOf = (p) => p.roles[0] ? p.roles[0].colors.slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("") : "";
 function renderIndex() {
-  const nav = $("index");
-  let html = "", group = null;
-  const cats = M.categories || [], here = items[cur] && items[cur].type === "figure" ? items[cur].f.category : null;
-  const firstOf = (id) => items.findIndex((x) => x.type === "figure" && x.f.category === id);
-  const shown = cats.filter((c) => firstOf(c.id) >= 0);
-  items.forEach((it, k) => {
-    const cat = it.type === "figure" && cats.length ? cats.find((c) => c.id === it.f.category) : null;
-    const g = it.type === "proposal" ? "Colour proposals" : cat ? "category " + cat.id : "Figures";   // parted by a line
-    if (g !== group) {
-      if (group) html += "</ul>";
-      if (cat && shown.length > 1 && !String(group).startsWith("category "))   // the selector, above the first section
-        html += `<select class="catsel" id="catSel" aria-label="Go to a category">${shown.map((c) =>
-          `<option value="${esc(c.id)}"${c.id === here ? " selected" : ""}>${esc(c.title)}</option>`).join("")}</select>`;
-      group = g;
-      html += `<div class="gh" role="separator" aria-label="${esc(cat ? cat.title : g)}"></div>`
-        + (cat ? `<h2 class="ch" title="${esc(cat.title)}">${esc(cat.title)}</h2>` : "") + "<ul>";
+  const nav = $("index"), cats = filterCats(), ids = shownIds();
+  const pals = items.map((it, k) => [it, k]).filter(([it]) => it.type === "proposal");
+  const figs = items.map((it, k) => [it, k]).filter(([it]) => it.type === "figure");
+  let html = "";
+  if (pals.length) {                       // the colour proposals, folded under one row; its icon the preferred palette
+    const lead = items.find((x) => x.type === "proposal" && x.key === (PREF || defaultPalette()));
+    const n = pals.reduce((m, [it]) => m + TG.proposalCount(FB, it.key), 0);
+    html += `<button type="button" class="row ghead" id="palToggle" aria-expanded="${palOpen}" aria-controls="palList"
+      title="Colour proposals (${pals.length}): ${palOpen ? "fold" : "unfold"} them · the icon shows ${lead ? esc(lead.p.name) : ""}, ${PREF ? "your preferred palette" : "the default palette"}${counted(n)}">
+      <span class="lead"><span class="mini" aria-hidden="true">${lead ? miniOf(lead.p) : ""}</span></span><span class="t">Palettes</span>
+      <span class="meta">${ICON.chev}</span></button><ul id="palList"${palOpen ? "" : " hidden"}>`;
+    for (const [it, k] of pals) {          // no count badge; the count is in the tooltip
+      const on = k === cur ? ' aria-current="page"' : "", pref = it.key === PREF, name = esc(it.p.name);
+      html += `<li><a class="row palrow" href="#proposal-${esc(it.key)}" data-k="${k}"${on} title="${name}: ${esc(it.p.character)}${pref ? " · your preferred palette" : ""}${counted(TG.proposalCount(FB, it.key))}">
+        <span class="lead"><span class="mini" aria-hidden="true">${miniOf(it.p)}</span></span><span class="t">${name}</span></a>
+        <button type="button" class="pstar" data-key="${esc(it.key)}" aria-pressed="${pref}" aria-label="${pref ? `${name} is your preferred palette; unset it` : `Make ${name} your preferred palette`}"
+          title="${pref ? "Your preferred palette: click to unset it" : "Make it your preferred palette: shown first in every figure"}">${ICON.star(12)}</button></li>`;
     }
-    const on = k === cur ? ' aria-current="page"' : "";
-    if (it.type === "proposal") {          // no count badge; the count is in the tooltip
-      const n = TG.proposalCount(FB, it.key);
-      const mini = it.p.roles[0].colors.slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("");
-      html += `<li><a class="row" href="#proposal-${esc(it.key)}" data-k="${k}"${on} title="${esc(it.p.name)}: ${esc(it.p.character)}${counted(n)}">
-        <span class="lead"><span class="mini" aria-hidden="true">${mini}</span></span><span class="t">${esc(it.p.name)}</span></a></li>`;
-    } else {
-      const f = it.f, n = TG.figureCount(FB, f.id), star = TG.preferred(FB, f.id);
+    html += "</ul>";
+  }
+  if (figs.length) {
+    html += `<div class="gh" role="separator"></div>`;
+    const withFigs = cats.filter((c) => figs.some(([it]) => it.f.category === c.id));
+    if (cats.length) html += `<div class="cats" role="group" aria-label="List the figures of these categories">${withFigs.map((c) =>
+      `<button type="button" data-cat="${esc(c.id)}" aria-pressed="${catOn.has(c.id)}" title="${esc(c.title)}: ${catOn.has(c.id) ? "hide" : "list"} its ${figs.filter(([it]) => it.f.category === c.id).length} figures">${esc(c.title)}</button>`).join("")}</div>`;
+    let group = null;
+    for (const [it, k] of figs) {
+      if (!ids.has(it.f.id)) continue;
+      const cat = cats.length ? cats.find((c) => c.id === it.f.category) : null, g = cat ? cat.id : "";
+      if (group === null || g !== group) {
+        if (group !== null) html += "</ul>";
+        group = g;
+        html += (cat ? `<h2 class="ch" title="${esc(cat.title)}">${esc(cat.title)}</h2>` : "") + "<ul>";
+      }
+      const f = it.f, on = k === cur ? ' aria-current="page"' : "", n = TG.figureCount(FB, f.id), star = TG.preferred(FB, f.id);
       html += `<li><a class="row" href="#${esc(f.id)}" data-k="${k}"${on} title="${esc(f.label)} · ${esc(f.title)}${star ? " · preferred version chosen" : ""}${counted(n)}">
         <span class="lead"><span class="short">${esc(f.short)}</span></span><span class="t">${esc(f.title)}</span>
         <span class="meta">${star ? `<span class="star">${ICON.star(12)}</span>` : ""}</span></a></li>`;
     }
-  });
-  nav.innerHTML = html + (group ? "</ul>" : "");
+    if (group !== null) html += "</ul>";
+    else if (cats.length) html += `<p class="none">No category on: no figure is listed.</p>`;
+  }
+  nav.innerHTML = html;
   nav.querySelectorAll("a.row").forEach((a) => { a.onclick = (ev) => { ev.preventDefault(); show(+a.dataset.k); }; });
-  const cs = $("catSel");
-  if (cs) cs.onchange = () => { const k = firstOf(cs.value); if (k >= 0) show(k); };
+  nav.querySelectorAll(".pstar").forEach((b) => { b.onclick = () => setPreferredPalette(b.dataset.key === PREF ? null : b.dataset.key); });
+  nav.querySelectorAll(".cats button").forEach((b) => { b.onclick = () => toggleCategory(b.dataset.cat); });
+  const pt = $("palToggle");
+  if (pt) pt.onclick = () => { palOpen = !palOpen; store.set(GKEY(), palOpen ? "1" : "0"); renderIndex(); };
   labelShift();
+}
+/* A category on or off (0.1.9). The list changes, nothing scrolls; a figure shown whose category goes off gives way
+   to the first figure listed, or, with none, to an empty page. */
+function toggleCategory(id) {
+  if (catOn.has(id)) catOn.delete(id); else catOn.add(id);
+  store.set(CKEY(), JSON.stringify([...catOn]));
+  const it = items[cur];
+  if (it && it.type === "proposal") return renderIndex();
+  const ids = shownIds();
+  if (it && ids.has(it.f.id)) return renderIndex();
+  const k = items.findIndex((x) => x.type === "figure" && ids.has(x.f.id));
+  if (k >= 0) show(k); else showNone();
+}
+function showNone() {
+  cur = -1;
+  history.replaceState(null, "", location.pathname + location.search);
+  $("content").innerHTML = `<p class="empty">No figure is listed: turn on a category in the sidebar to list its figures.</p>`;
+  paintInsp(); renderIndex();
+}
+function step(dir) {                 // the next item listed in the sidebar, up or down
+  const ids = shownIds();
+  for (let k = cur + dir; k >= 0 && k < items.length; k += dir) if (listed(k, ids)) return show(k);
 }
 /* The figure labels' ink centred on their box in every engine: the font's own metrics, read through a canvas, say
    where the capitals and digits sit in the 1-em line box and where each label's ink starts and ends; the label moves
@@ -922,7 +1048,7 @@ function show(k, keep) {
   const it = items[cur];
   if (it.type === "proposal") { store.set(PKEY(), it.p.key); renderProposal(it); }
   else renderFigure(it.f, keep);
-  renderIndex();
+  paintInsp(); renderIndex();
   if (!keep) { const a = document.querySelector('#index [aria-current="page"]'); if (a) a.scrollIntoView({ block: "nearest" }); }
 }
 function figureItem(fid) { return items.findIndex((it) => it.type === "figure" && it.f.id === fid); }
@@ -932,64 +1058,58 @@ function renderFigure(f, keep) {
   history.replaceState(null, "", "#" + f.id);
   const vs = f.versions, box = $("content");
   if (!vs.length) { box.innerHTML = `<p class="empty">No built versions of ${esc(f.id)}.</p>`; return; }
-  if (!(f.id in sel)) {                // start on the preferred version, else the newest engine build
-    const p = vs.findIndex((v) => v.id === TG.canon(f, TG.preferred(FB, f.id)));
-    sel[f.id] = p >= 0 ? p : TG.defaultIndex(f);
-  }
+  if (!(f.id in sel)) sel[f.id] = TG.startIndex(FB, f, palVersion());   // preferred version, palette, newest
   if (!keep) Z = { z: 1, px: 0, py: 0 };
   const a = vs[sel[f.id]], b = cmp[f.id] != null ? vs[cmp[f.id]] : null;
   const ef = TG.effective(FB, f), all = TG.ensure(FB, f.id, "all"), nf = M.figures.indexOf(f);
-  const others = FB.entries.filter((e) => e.figure === f.id && e.version !== "all" && e.version !== a.id && e.comment.trim());
+  /* comments on single versions, written on earlier pages (the page no longer asks for them), kept and listed */
+  const vnotes = FB.entries.filter((e) => e.figure === f.id && e.version !== "all" && e.comment.trim());
+  const titleCard = `<section class="card tcard"><p class="eyebrow">${esc(f.label)}</p>
+      <h2 class="title" title="${esc(f.short)} · ${esc(f.id)} · ${nf + 1} of ${M.figures.length}">${esc(f.title)}</h2></section>`;
   box.innerHTML = `<div class="work ${inspOpen ? "" : "noinsp"}"><div class="maincol">
-    <div class="fhead"><div>
-        <h2 class="title" title="${esc(f.short)} · ${esc(f.label)} · ${esc(f.id)} · ${nf + 1} of ${M.figures.length}">${esc(f.title)}</h2></div>
-      <label class="pref" for="pref">Preferred version
-        <select id="pref"><option value="">Default: newest${TG.newest(f) ? " (" + esc(TG.labelOf(f, TG.newest(f))) + ")" : ""}</option>
-        ${vs.map((v) => `<option value="${esc(v.id)}"${ef.source === "chosen" && v.id === ef.id ? " selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label></div>
-    <div class="tools" role="toolbar" aria-label="Figure tools">
-      <div class="grp">
-        <button class="btn" id="bStrip" type="button" aria-pressed="${stripOpen}" title="Show or hide the versions (V)">${stripOpen ? "Hide versions" : "Show versions"}</button>
-        <button class="btn" id="bInsp" type="button" aria-pressed="${inspOpen}" title="Show or hide the comments (C)">${inspOpen ? "Hide comments" : "Show comments"}</button></div>
-      <div class="seg" role="group" aria-label="View">
-        <button type="button" id="vSingle" aria-pressed="${!b}">Single</button>
-        <button type="button" id="vCompare" aria-pressed="${!!b}" title="Side by side with the version before (or Shift+click a version)">Compare</button></div>
-      <div class="grp" role="group" aria-label="Zoom">
-        <button class="btn icon" id="zOut" type="button" aria-label="Zoom out" title="Zoom out (−)">${ICON.minus}</button>
-        <span class="zl" id="zLevel" aria-live="polite" title="Zoom, as a share of the size that fits">100%</span>
-        <button class="btn icon" id="zIn" type="button" aria-label="Zoom in" title="Zoom in (+)">${ICON.plus}</button>
-        <button class="btn icon" id="zFit" type="button" aria-label="Fit to the window" title="Fit to the window (0)">${ICON.fit}</button></div>
-      <button class="btn" id="bMark" type="button" aria-pressed="${marking}" title="Drag a rectangle on the figure, then write its comment">${marking ? "Drag on the figure · Esc cancels" : "Mark region"}</button>
-    </div>
+    ${inspOpen ? "" : titleCard}
     <div class="versions" id="versions" ${stripOpen ? "" : "hidden"} aria-label="Versions">${vs.map((v, k) => {
       const isPref = v.id === ef.id, shown = k === sel[f.id], compared = k === cmp[f.id];
       return `<button type="button" class="vcard${shown ? " shown" : ""}${compared ? " compared" : ""}" data-k="${k}" aria-pressed="${shown}"
         title="${esc(v.title || v.label)}">${isPref ? `<span class="star ${ef.source}" role="img" aria-label="Preferred version${ef.source === "default" ? " (default: newest)" : ""}" title="Preferred version${ef.source === "default" ? " (default: newest)" : ""}">${ICON.star(16)}</span>` : ""}
         <img src="${esc(v.url)}" alt="" loading="lazy"><span class="vl">${esc(v.label)}</span>${shown ? `<span class="tag">Shown</span>` : compared ? `<span class="tag">Compared</span>` : ""}</button>`;
     }).join("")}</div>
-    ${stripOpen ? `<p class="hint">Click a version to show it · Shift+click to compare it side by side</p>` : ""}
-    <div class="view${b ? " two" : ""}" style="margin-top:10px">${b ? pane(b) : ""}${pane(a)}</div>
+    ${stripOpen ? `<p class="hint">Click a version to show it · Shift+click to compare it side by side (again, or Esc, to stop)</p>` : ""}
+    <div class="view${b ? " two" : ""}" style="margin-top:10px">${b ? pane(b) : ""}${pane(a)}
+      <div class="zoombar" role="group" aria-label="Zoom">
+        <button class="btn icon" id="zOut" type="button" aria-label="Zoom out" title="Zoom out (−)">${ICON.minus}</button>
+        <span class="zl" id="zLevel" aria-live="polite" title="Zoom, as a share of the size that fits">100%</span>
+        <button class="btn icon" id="zIn" type="button" aria-label="Zoom in" title="Zoom in (+)">${ICON.plus}</button>
+        <button class="btn icon" id="zFit" type="button" aria-label="Fit to the window" title="Fit to the window (0)">${ICON.fit}</button></div></div>
   </div>
   <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Width of the comments panel" tabindex="0" title="Drag to resize the comments panel"></div>
-  <aside class="inspector" aria-label="Comments">
-    <section class="card"><h3>Caption (publication)</h3><p class="caption">${esc(f.pub_caption)}</p></section>
-    <section class="card">
-      <div class="field"><label for="cAll">Comment on the figure</label><p class="sub">Any language; it saves as you type.</p>
-        <textarea id="cAll"></textarea></div>
-      <label class="check"><input type="checkbox" id="dAll"> Resolved</label>
-      <div class="regions" id="regions"></div>
-    </section>
-    <section class="card">
-      <div class="field"><label for="cVer">Comment on the version «${esc(a.label)}» (optional)</label><textarea id="cVer" class="short"></textarea></div>
-      ${others.length ? `<ul class="notes">${others.map((e) => `<li><span class="who">${esc(TG.labelOf(f, e.version))}</span>${esc(e.comment)}</li>`).join("")}</ul>` : ""}
-    </section>
-    <details class="card"><summary>Keyboard shortcuts</summary><dl class="keys">
-      <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>previous or next item in the sidebar</dd>
-      <dt><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></dt><dd>previous or next version</dd>
-      <dt><kbd>V</kbd></dt><dd>show or hide the versions</dd>
-      <dt><kbd>C</kbd></dt><dd>show or hide the comments</dd>
-      <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>zoom in, zoom out, fit; Ctrl+wheel zooms, drag pans</dd>
-      <dt><kbd>Esc</kbd></dt><dd>leave a text box, or stop marking a region</dd></dl>
-      <p class="hint" style="margin-top:8px">Keys do nothing while you type.</p></details>
+  <aside class="inspector" aria-label="The figure and its comments">
+    <div class="ins-meta">
+      ${titleCard}
+      <details class="card capcard" id="capCard"${capOpen[f.id] ? " open" : ""}><summary>Caption (publication)</summary><p class="caption">${esc(f.pub_caption)}</p></details>
+      <section class="card pcard"><label class="pref" for="pref">Preferred version</label>
+        <select id="pref"><option value="">Default: newest${TG.newest(f) ? " (" + esc(TG.labelOf(f, TG.newest(f))) + ")" : ""}</option>
+        ${vs.map((v) => `<option value="${esc(v.id)}"${ef.source === "chosen" && v.id === ef.id ? " selected" : ""}>${esc(v.label)}</option>`).join("")}</select></section>
+    </div>
+    <div class="ins-notes">
+      <section class="card">
+        <div class="field"><label for="cAll">Comment on the figure</label><p class="sub">Any language; it saves as you type.</p>
+          <textarea id="cAll"></textarea></div>
+        <button class="btn markbtn" id="bMark" type="button" aria-pressed="${marking}" title="Drag a rectangle on the figure, then write its comment (M)">${marking ? "Drag on the figure · Esc cancels" : "Mark region"}</button>
+        <div class="regions" id="regions"></div>
+        ${vnotes.length ? `<p class="label" style="margin-top:12px">Comments on single versions</p><ul class="notes">${vnotes.map((e) => `<li><span class="who">${esc(TG.labelOf(f, e.version))}</span>${esc(e.comment)}</li>`).join("")}</ul>` : ""}
+      </section>
+      <details class="card"><summary>Keyboard shortcuts</summary><dl class="keys">
+        <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>previous or next item listed in the sidebar</dd>
+        <dt><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></dt><dd>previous or next version</dd>
+        <dt><kbd>V</kbd></dt><dd>show or hide the versions</dd>
+        <dt>Shift+click</dt><dd>a version: compare it side by side; again, or <kbd>Esc</kbd>, to stop</dd>
+        <dt><kbd>C</kbd></dt><dd>show or hide the comments</dd>
+        <dt><kbd>M</kbd></dt><dd>mark a region: drag a rectangle on the figure</dd>
+        <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>zoom in, zoom out, fit; Ctrl+wheel zooms, drag pans</dd>
+        <dt><kbd>Esc</kbd></dt><dd>leave a text box, stop marking a region or stop comparing</dd></dl>
+        <p class="hint" style="margin-top:8px">Keys do nothing while you type.</p></details>
+    </div>
   </aside></div>`;
   box.querySelectorAll(".vcard").forEach((t) => {
     t.onclick = (ev) => {
@@ -998,17 +1118,14 @@ function renderFigure(f, keep) {
       show(cur, true);
     };
   });
-  $("vSingle").onclick = () => { cmp[f.id] = null; show(cur, true); };
-  $("vCompare").onclick = () => { if (cmp[f.id] == null) cmp[f.id] = Math.max(0, sel[f.id] - 1); show(cur, true); };
   $("zIn").onclick = () => zoomBy(1.25); $("zOut").onclick = () => zoomBy(0.8); $("zFit").onclick = fit;
-  $("bMark").onclick = () => { marking = !marking; show(cur, true); };
-  $("bStrip").onclick = toggleStrip; $("bInsp").onclick = toggleInspector;
+  $("bMark").onclick = toggleMark;
+  $("capCard").ontoggle = (ev) => { capOpen[f.id] = ev.target.open; };
   $("pref").onchange = (ev) => {
     all.preferred_version = ev.target.value || null; all.preferred_source = ev.target.value ? "chosen" : "default";
     touched(all); show(cur, true);
   };
-  bindText("cAll", "dAll", f.id, "all");
-  bindText("cVer", null, f.id, a.id);
+  bindText("cAll", null, f.id, "all");
   renderRegions(f);
   setupGrip();
   box.querySelectorAll(".stage").forEach(setupStage);
@@ -1027,6 +1144,7 @@ function bindText(tid, did, fid, vid) {
   t.oninput = () => { const x = TG.ensure(FB, fid, vid); x.comment = t.value; touched(x); };
   if (d) d.onchange = () => { const x = TG.ensure(FB, fid, vid); x.status = d.checked ? "done" : "open"; touched(x); };
 }
+function toggleMark() { marking = !marking; show(cur, true); }
 function toggleStrip() { stripOpen = !stripOpen; store.set("tg-review-strip", stripOpen ? "1" : "0"); show(cur, true); }
 function toggleInspector() { inspOpen = !inspOpen; store.set("tg-review-side", inspOpen ? "1" : "0"); show(cur, true); }
 function setupGrip() {
@@ -1208,6 +1326,7 @@ function renderProposal(it) {
       <p class="lede">${esc(p.character)}</p>
       <div class="prow">${cu && !p.checks.length ? "" : `<span class="badge ${bad ? "fail" : "pass"}">${bad ? `${bad} of ${n} checks fail` : `All ${n} checks pass`}</span>`}
         <span class="spacer"></span>
+        <button class="btn" type="button" id="pPref" aria-pressed="${PREF === key}" title="${PREF === key ? "Your preferred palette: shown first in every figure; click to unset it" : "Show this palette first in every figure, at once; kept in this browser and saved with the round"}">${ICON.star(14)} Preferred palette</button>
         <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"}>Restore engine palettes</button>
         <button class="btn tinted" type="button" id="pSave" title="${ART ? "Store this choice and its comments for Claude" : "Download this choice and its comments as a JSON file"}">Save choice</button></div>
       <p class="status" id="pState" role="status" aria-live="polite"></p>
@@ -1268,6 +1387,7 @@ function renderProposal(it) {
   });
   $("pRestore").onclick = () => show(items.findIndex((x) => x.type === "proposal" && !x.p.key));
   $("pSave").onclick = () => saveChoice(p);
+  $("pPref").onclick = () => setPreferredPalette(PREF === key ? null : key);
 }
 
 /* ---------- the example beside each palette ----------
@@ -1454,10 +1574,10 @@ document.addEventListener("keydown", (ev) => {
   if (typing(ev.target)) { if (ev.key === "Escape") ev.target.blur(); return; }
   if (!M || !FB || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const k = ev.key.toLowerCase(), go = (fn) => { ev.preventDefault(); fn(); };
-  if (k === "arrowdown" || k === "s") return go(() => show(cur + 1));
-  if (k === "arrowup" || k === "w") return go(() => show(cur - 1));
+  if (k === "arrowdown" || k === "s") return go(() => step(1));
+  if (k === "arrowup" || k === "w") return go(() => step(-1));
   const it = items[cur];
-  if (it.type !== "figure") return;
+  if (!it || it.type !== "figure") return;
   const f = it.f, nv = f.versions.length;
   if ((k === "arrowright" || k === "d") && nv) go(() => { sel[f.id] = Math.min(sel[f.id] + 1, nv - 1); show(cur, true); });
   else if ((k === "arrowleft" || k === "a") && nv) go(() => { sel[f.id] = Math.max(sel[f.id] - 1, 0); show(cur, true); });
@@ -1466,7 +1586,9 @@ document.addEventListener("keydown", (ev) => {
   else if (k === "0") go(fit);
   else if (k === "v") go(toggleStrip);
   else if (k === "c") go(toggleInspector);
+  else if (k === "m") go(toggleMark);
   else if (k === "escape" && marking) go(() => { marking = false; show(cur, true); });
+  else if (k === "escape" && cmp[f.id] != null) go(() => { cmp[f.id] = null; show(cur, true); });
 });
 
 /* ---------- start ---------- */
@@ -1474,6 +1596,10 @@ document.addEventListener("keydown", (ev) => {
   if (store.get("tg-review-collapsed") === "1") $("app").classList.add("rail");
   M = STATIC ? EMB : await (await fetch("/api/manifest")).json();
   M.figures = [...M.figures.filter((f) => f.kind === "manuscript"), ...M.figures.filter((f) => f.kind !== "manuscript")];
+  let on = null;                                   // the category filter: every category on until changed
+  try { on = JSON.parse(store.get(CKEY()) || "null"); } catch (e) { on = null; }
+  catOn = new Set(Array.isArray(on) ? on : (M.categories || []).map((c) => c.id));
+  palOpen = store.get(GKEY()) === "1";
   buildItems();
   let artDraft = null;
   if (ART) {                                       // the db, if this view has it (null after 10 s: browser only)
@@ -1512,6 +1638,8 @@ document.addEventListener("keydown", (ev) => {
     }
   }
   FB.reviewer = reviewer();
+  if (store.get(FKEY()) === null && FB.preferred_palette) { store.set(FKEY(), FB.preferred_palette); buildItems(); }
+  FB.preferred_palette = PREF;                     // the browser's choice, recorded in the round
   paintBar();
   if (STATIC) {
     if (ART && !DB) state("No connection to Claude's store: the draft stays in this browser only", "error");
@@ -1520,8 +1648,10 @@ document.addEventListener("keydown", (ev) => {
   const h = decodeURIComponent(location.hash.slice(1));
   let k = items.findIndex((x) => (x.type === "figure" ? x.f.id === h : "proposal-" + x.key === h));
   if (h === "palettes") k = items.findIndex((x) => x.type === "proposal" && x.p.key === (store.get(PKEY()) || ""));
-  if (k < 0) k = Math.max(0, items.findIndex((x) => x.type === "figure"));
-  show(k);
+  const ids = shownIds();
+  if (k < 0 || (items[k].type === "figure" && !ids.has(items[k].f.id))) k = items.findIndex((x) => x.type === "figure" && ids.has(x.f.id));
+  if (k < 0 && !M.figures.length) k = 0;          // no figures: the first colour proposal
+  if (k >= 0 && items[k]) show(k); else showNone();
 })();
 </script>
 </body>
