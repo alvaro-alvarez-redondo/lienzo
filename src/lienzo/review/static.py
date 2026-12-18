@@ -41,6 +41,7 @@ from lienzo.review import palettes
 PAGE = Path(__file__).with_name("page.html")
 SLOT = '<script id="tg-data" type="application/json">null</script>'
 EMBEDDED = re.compile(r'<script id="tg-comments" type="application/json">(.*?)</script>', re.S)   # , retired
+COMBINED_NAME = "figure_review.html"          # the combined page of every review category
 HTML_NAME = "{work}-figure_review.html"     # (2026-12-14: a serious name, in English)
 NAME = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
 LEFTOVERS = {"desktop.ini"}                    # what a sync client writes into a folder; removed with an emptied folder
@@ -192,19 +193,29 @@ def _write(target: Path, data: bytes) -> None:
         target.write_bytes(data)
 
 
-def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[dict, dict[str, Path], dict[str, str]]:
+def payload(work: str | None, round_name: str, out_root: Path | None = None
+            ) -> tuple[dict, dict[str, Path], dict[str, str]]:
     """What the page embeds and the files it names: (data, images {relative path: source PNG}, scripts {relative
-    path: body}). Shared by this folder and by the private artifact (`review.artifact`)."""
+    path: body}). Shared by this folder and by the private artifact (`review.artifact`). `work` None (or
+    `categories.ALL`): the combined page, every review category as a section, each figure's folder its full id."""
+    from lienzo.review import categories
     if not review.ROUND.match(round_name):
         raise ValueError("round must be yy_mm_dd plus a letter, e.g. 26_12_06a")
-    man = review.manifest(work, out_root)
+    combined = work in (None, categories.ALL)
+    man = review.manifest_all(out_root) if combined else review.manifest(work, out_root)
+    work = categories.ALL if combined else work
+    folder_of = (lambda fid: fid) if combined else (lambda fid: folder_name(fid, work))
+    work_of = {f["id"]: f.get("work", work) for f in man["figures"]}
     public = {"work": work, "round": round_name, "built": date.today().isoformat(), "engine": versions.current(),
               "figures": []}
+    if combined:
+        public["label"], public["categories"] = man["title"], man["categories"]
+        public["works"] = list(dict.fromkeys(work_of.values()))   # the projects whose own pages it replaces
     images, scripts = {}, {}
     for f in man["figures"]:
-        vs, folder, names = [], folder_name(f["id"], work), {}
+        vs, folder, names = [], folder_of(f["id"]), {}
         for v in f["versions"]:
-            name = file_name(v["id"], folder, work)
+            name = file_name(v["id"], folder, work_of[f["id"]])
             if name in names:
                 raise ValueError(f"{f['id']}: versions {names[name]!r} and {v['id']!r} both give {name}.png")
             names[name] = v["id"]
@@ -213,7 +224,7 @@ def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[d
             vs.append({"id": v["id"], "label": v["label"], "url": rel, **({"aliases": v["aliases"]} if v.get("aliases") else {}),
                        **({"title": v["title"]} if v.get("title") else {})})
         public["figures"].append({**{x: f[x] for x in ("id", "title", "label", "kind", "short", "newest", "pub_caption")},
-                                  "versions": vs})
+                                  **({"category": f["category"]} if combined else {}), "versions": vs})
     public["proposals"] = palettes.payload()   # the colour proposals, their figures among the versions
     public["proposal_sources"] = palettes.sources()
     public["custom_options"] = palettes.custom_options()   # Custom's own palettes (Regions, Highlights)
@@ -226,12 +237,14 @@ def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[d
         public["proposal_about"] = palettes.proposal_about()
     public["examples"] = {}                    # each figure's role-tagged SVG, the live example of a palette
     ex_mod = pack.optional("examples")         # the pack's module that tags them, if it has one
-    built = ex_mod.build(out_root or REPO_ROOT / "out", work, [f["id"] for f in man["figures"]]) if ex_mod else {}
+    built = {}
+    for w in dict.fromkeys(work_of.values()) if ex_mod else ():
+        built.update(ex_mod.build(out_root or REPO_ROOT / "out", w, [f for f, x in work_of.items() if x == w]))
     for fid, ex in built.items():
         public["examples"][fid] = {"rows": ex["rows"], "live": ex["live"]}   # every figure, by the rows it paints
         if ex["svg"] is None:
             continue
-        rel = f"figures/{folder_name(fid, work)}/example.js"
+        rel = f"figures/{folder_of(fid)}/example.js"
         scripts[rel] = f"(window.TG_EX = window.TG_EX || {{}})[{json.dumps(fid)}] = {json.dumps(ex['svg'])};\n"
         public["examples"][fid]["url"] = rel
     return public, images, scripts
@@ -247,12 +260,14 @@ def embed(public: dict) -> str:
 
 
 def build(dest: Path, work: str | None = None, round_name: str | None = None, out_root: Path | None = None) -> Path:
-    """Write the folder; returns the page. Images are copied, never re-encoded."""
+    """Write the folder; returns the page. Images are copied, never re-encoded. `work` None: the combined page of
+    every review category (`figure_review.html`); a work: that project's page (`<work>-figure_review.html`)."""
     from lienzo import projects
-    work = projects.review_work(work)
+    from lienzo.review import categories
+    work = categories.ALL if work in (None, categories.ALL) else work
     dest = Path(dest).resolve()
     comments = dest / "comments"
-    page = dest / HTML_NAME.format(work=work)
+    page = dest / (COMBINED_NAME if work == categories.ALL else HTML_NAME.format(work=work))
     _no_embedded(page)
     public, images, scripts = payload(work, round_name or round_for(comments), out_root)
     wanted = set()

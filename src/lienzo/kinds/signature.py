@@ -82,7 +82,7 @@ def seam_label(ax: plt.Axes, x0: float | None = None, x1: float | None = None, t
     from lienzo.kinds.axes import scaled_x
     cs = pack.base_profile()  # the pack's base profile
     if x0 is None or x1 is None:
-        x0, x1 = ax._tg_seam
+        x0, x1 = ax._lienzo_seam
     ax.text((x0 + x1) / 2, 1.0, TIME.get("label", "") if text is None else text, transform=scaled_x(ax),
             ha="center", va="bottom",
             fontsize=cs.PT["note"], color=style.MUTED, fontstyle="italic", clip_on=False)
@@ -296,8 +296,8 @@ def masthead(fig) -> None:
     cs = pack.base_profile()  # the pack's base profile
     w, h = fig.get_size_inches()
     # the band kept free at the top for stamps and notes (stamp_mark, draft_mark): its texts stay above the rule
-    base = max(3.0 if getattr(fig, "_tg_stamped", None) else 0.0, getattr(fig, "_tg_bands", {}).get("top", 0.0))
-    base = 0.0 if not getattr(fig, "_tg_stamped", None) and not any(t.get_position()[1] > 0.99 for t in fig.texts) \
+    base = max(3.0 if getattr(fig, "_lienzo_stamped", None) else 0.0, getattr(fig, "_lienzo_bands", {}).get("top", 0.0))
+    base = 0.0 if not getattr(fig, "_lienzo_stamped", None) and not any(t.get_position()[1] > 0.99 for t in fig.texts) \
         else base  # with nothing above it, the rule is the top edge (no reserved band)
     top_y = 1 - base / (h * 25.4) - 1e-9
     band = [t for t in fig.texts if t.get_position()[1] >= top_y]
@@ -321,4 +321,4 @@ def masthead(fig) -> None:
                     solid_capstyle="butt")  # wider than any image: the saved box cuts it at both sides
     ln.set_in_layout(False)  # the box is the content's, plus the rule on top
     fig.add_artist(ln)
-    fig._tg_rule = rule  # export crops the image at the rule's top edge (export.save_box)
+    fig._lienzo_rule = rule  # export crops the image at the rule's top edge (export.save_box)

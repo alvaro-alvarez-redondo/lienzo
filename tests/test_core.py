@@ -185,7 +185,7 @@ def test_a_time_axis_has_no_split_unless_the_pack_asks(monkeypatch):
     fig, ax = plt.subplots()
     ax.plot([1900, 1950, 2000], [1, 2, 3])
     axes.time_axis(ax)                                     # no span given: the data's
-    assert ax.get_xlim() == (1899.5, 2000.5) and ax.get_xscale() == "linear" and not hasattr(ax, "_tg_seam")
+    assert ax.get_xlim() == (1899.5, 2000.5) and ax.get_xscale() == "linear" and not hasattr(ax, "_lienzo_seam")
     assert float(axes.compress(1990, 1900, 2000, ax=ax)) == 1990            # nothing moves without a split
     with pytest.raises(ValueError):
         axes.post_start(1900, 2000, ax=ax)
@@ -194,7 +194,7 @@ def test_a_time_axis_has_no_split_unless_the_pack_asks(monkeypatch):
     monkeypatch.setattr(axes, "BREAK", 1960.5)
     fig, ax = plt.subplots()
     axes.time_axis(ax, 1900, 2000)
-    assert ax.get_xscale() == "function" and ax._tg_seam[0] > 1960.5
+    assert ax.get_xscale() == "function" and ax._lienzo_seam[0] > 1960.5
     assert float(axes.split(1990, 1900, 2000, ax=ax)) > 1990
     plt.close(fig)
 
@@ -433,3 +433,108 @@ def test_an_exception_in_the_old_format_excuses_nothing_and_says_so(monkeypatch,
                         {"demo-x": [{"check": "contrast vs surface", "value": "keys below 3.0:1", "why": "old"}]})
     assert pack.excused("demo-x", "default", "contrast vs surface", "keys below 3.0:1") is False
     assert "demo-x" in capsys.readouterr().err
+
+
+# --- 0.1.6: caption numbers through a public call; no `tg` alias; review categories and the combined page -------------
+
+def test_caption_numbers_add_up_and_the_old_attribute_is_still_read_with_one_warning(capsys):
+    import matplotlib.pyplot as plt
+    from lienzo import export
+    fig = plt.figure()
+    lienzo.caption_numbers(fig, {"a": "1", "b": "2"})
+    lienzo.caption_numbers(fig, {"b": "3"})
+    assert export.figure_numbers(fig) == {"a": "1", "b": "3"} and not hasattr(fig, "_tg_numbers")
+    export._WARNED_OLD_NUMBERS.clear()
+    old = plt.figure()
+    old._tg_numbers = {"a": "9"}
+    assert export.figure_numbers(old) == {"a": "9"} and export.figure_numbers(old) == {"a": "9"}
+    assert capsys.readouterr().err.count("deprecated") == 1
+    plt.close("all")
+
+
+def test_the_command_is_lienzo_alone():
+    assert "tg " not in cli.__doc__ and "`tg`" not in (lienzo.CORE / "AGENTS.md").read_text(encoding="utf-8")
+
+
+def _categories(monkeypatch, conf):
+    from lienzo.review import categories
+    monkeypatch.setattr(categories, "configured", lambda: conf)
+    return categories
+
+
+def test_without_configuration_each_project_is_a_category(monkeypatch):
+    cats = _categories(monkeypatch, None)
+    assert [c["id"] for c in cats.categories()] == ["demo"]
+    assert [s.id for s in cats.assign()["demo"]] == ["demo-coverage", "demo-series"]
+
+
+def test_categories_take_a_spec_s_own_category_then_listed_figures_then_projects(monkeypatch):
+    import dataclasses
+    cats = _categories(monkeypatch, [{"id": "a", "title": "A", "projects": ["demo"]},
+                                     {"id": "b", "title": "B", "figures": ["demo-series"]}, {"id": "c"}])
+    got = cats.assign()
+    assert [s.id for s in got["a"]] == ["demo-coverage"] and [s.id for s in got["b"]] == ["demo-series"]
+    assert got["c"] == [] and cats.categories()[2]["title"] == "c"
+    specs = [dataclasses.replace(s, category="c") if s.id == "demo-coverage" else s for s in registry.all_specs()]
+    assert [s.id for s in cats.assign(specs)["c"]] == ["demo-coverage"]
+
+
+@pytest.mark.parametrize("conf, message", [
+    ([{"id": "a", "projects": ["nope"]}], "unknown project"),
+    ([{"id": "a", "figures": ["demo-nope"]}], "unknown figure"),
+    ([{"id": "a", "projects": ["demo"]}, {"id": "a"}], "distinct"),
+    ([{"title": "no id"}], "non-empty"),
+    ([{"id": "a", "figures": ["demo-series"]}, {"id": "b", "figures": ["demo-series"]}], "two categories"),
+    ([{"id": "a", "projects": ["demo"]}, {"id": "b", "projects": ["demo"]}], "falls in two categories"),
+])
+def test_a_wrong_category_configuration_is_an_error(monkeypatch, conf, message):
+    cats = _categories(monkeypatch, conf)
+    with pytest.raises(cats.CategoryError, match=message):
+        cats.assign()
+
+
+def test_a_spec_naming_an_unknown_category_is_an_error(monkeypatch):
+    import dataclasses
+    cats = _categories(monkeypatch, None)
+    specs = [dataclasses.replace(s, category="nope") for s in registry.all_specs()]
+    with pytest.raises(cats.CategoryError, match="unknown category"):
+        cats.assign(specs)
+
+
+def test_the_combined_page_shows_each_category_as_its_projects_pages_do(monkeypatch, tmp_path):
+    assert cli.main(["build", "--work", "demo"]) == 0
+    single = _data(static.build(tmp_path / "one", "demo").read_text(encoding="utf-8"))
+    _categories(monkeypatch, [{"id": "first", "title": "First", "figures": ["demo-series"]},
+                              {"id": "second", "title": "Second", "projects": ["demo"]}])
+    dest = tmp_path / "all"
+    page = static.build(dest)
+    both = _data(page.read_text(encoding="utf-8"))
+    assert page.name == "figure_review.html" and (dest / ".lienzo-static-all.json").exists()
+    assert both["work"] == "all" and both["works"] == ["demo"]
+    assert both["categories"] == [{"id": "first", "title": "First"}, {"id": "second", "title": "Second"}]
+    assert [(f["category"], f["id"]) for f in both["figures"]] == [("first", "demo-series"), ("second", "demo-coverage")]
+    by_id = {f["id"]: f for f in single["figures"]}
+    for f in both["figures"]:
+        s = by_id[f["id"]]
+        assert [v["id"] for v in f["versions"]] == [v["id"] for v in s["versions"]]
+        assert f["short"] == s["short"] and f["newest"] == s["newest"] and f["label"].endswith(" · " + s["label"])
+        for v, w in zip(f["versions"], s["versions"]):
+            assert (dest / v["url"]).read_bytes() == (tmp_path / "one" / w["url"]).read_bytes()
+            assert v["url"].startswith(f"figures/{f['id']}/")          # the combined page's folders: full ids
+    assert both["proposals"] == single["proposals"]
+    static.build(dest, "demo")                                          # a project's page beside it keeps both
+    static.build(dest)
+    assert (dest / "demo-figure_review.html").exists() and page.exists()
+
+
+def test_the_phone_page_without_a_work_is_the_combined_page(monkeypatch, tmp_path):
+    from lienzo import setting
+    from lienzo.review import artifact
+    _categories(monkeypatch, None)
+    assert setting("review") is None
+    assert artifact.comments_folder("all") == WORKSPACE.resolve() / "review" / "comments"
+    assert cli.main(["build", "--work", "demo"]) == 0
+    assert cli.main(["review", "--artifact", str(tmp_path / "art")]) == 0
+    data = _data((tmp_path / "art" / "index.html").read_text(encoding="utf-8"))
+    assert data["work"] == "all" and data["categories"] == [{"id": "demo", "title": "demo"}]
+    assert (tmp_path / "art" / ".lienzo-artifact-all.json").exists()

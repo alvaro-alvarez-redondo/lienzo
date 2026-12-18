@@ -1,7 +1,7 @@
-"""Command line `lienzo` (`tg`, its former name, is kept as an alias): tg list | tg build [ids] [--work W] [--out DIR] [--no-stamp] | tg check | tg sheet --work W |
-tg contact --work W [--match TEXT] [--name NAME] | tg review [--round yy_mm_ddX] [--static DIR | --artifact DIR] |
-tg record --work W --why TEXT | tg map-comments FOLDER | tg file-rounds DUMP COMMENTS | tg reference freeze|check FILE |
-tg pack new NAME [--use] | tg demo"""
+"""Command line `lienzo`: lienzo list | lienzo build [ids] [--work W] [--out DIR] [--no-stamp] | lienzo check | lienzo sheet --work W |
+lienzo contact --work W [--match TEXT] [--name NAME] | lienzo review [--round yy_mm_ddX] [--static DIR | --artifact DIR] |
+lienzo record --work W --why TEXT | lienzo map-comments FOLDER | lienzo file-rounds DUMP COMMENTS | lienzo reference freeze|check FILE |
+lienzo pack new NAME [--use] | lienzo demo"""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     if left:  # a precomputed layer a data switch cannot reach: say so on the figure (the project's words)
         fig.text(0.01, 0.998, projects.hook(spec.work, "UNFILTERED_NOTE", UNFILTERED_NOTE), ha="left",
                  va="top", fontsize=6, color=style.MUTED, fontstyle="italic", gid="tg-switch-note")
-        fig._tg_unfilterable = left
+        fig._lienzo_unfilterable = left
     finish_text(fig)
     from lienzo.kinds import signature
     if signature.bold():  # type by role, set before the layout is frozen
@@ -51,7 +51,7 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     if signature.bold():  # the top rule, the top gap above the highest ink
         signature.masthead(fig)
     prof = style._profile(spec.style)
-    fig._tg_switches = ({k: style.switch(k, spec.style) for k in getattr(prof, "SWITCHES", {})}   # the profile's
+    fig._lienzo_switches = ({k: style.switch(k, spec.style) for k in getattr(prof, "SWITCHES", {})}   # the profile's
                         if spec.style != "house" else None)
     # The required checks (type size at print size, colour vision, contrast of the keys): a failure stops the
     # figure unless the pack lists it for this figure (`check_exceptions`); warnings never do.
@@ -61,8 +61,8 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
                             pad_in=export.PAD_IN)
     variant = style.variant_name(spec.style)
     failed = checks.failures(results, lambda c: pack.excused(spec.id, variant, c.name, c.detail))
-    fig._tg_checks = [{"check": c.name, "state": c.state, "level": c.level, "detail": c.detail} for c in results]
-    fig._tg_variant = variant
+    fig._lienzo_checks = [{"check": c.name, "state": c.state, "level": c.level, "detail": c.detail} for c in results]
+    fig._lienzo_variant = variant
     if failed:                                # a figure that stops is closed, so failed builds hold no memory
         import matplotlib.pyplot as plt
         plt.close(fig)
@@ -194,7 +194,8 @@ def main(argv: list[str] | None = None) -> int:
     sh.add_argument("--work", required=True)
     sh.add_argument("--out", type=Path)
     rv = sub.add_parser("review", help="local review page (127.0.0.1): every version of each figure, saved feedback")
-    rv.add_argument("--work", default=projects.default(), help="the project (default: the workspace's)")
+    rv.add_argument("--work", help="one project's page; default: the combined page of every review category "
+                                   "(--static, --artifact) or the workspace's default project (the local server)")
     rv.add_argument("--round", help="yy_mm_dd plus a letter; default: the open round, else a new round of today")
     rv.add_argument("--port", type=int, default=0)
     rv.add_argument("--no-browser", action="store_true")
@@ -261,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "review":
         from lienzo.review import server
-        server.serve(a.work, a.round, a.port, open_browser=not a.no_browser)
+        server.serve(a.work or projects.default(), a.round, a.port, open_browser=not a.no_browser)
         return 0
     if a.cmd == "record":
         from lienzo import revisions

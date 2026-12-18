@@ -206,7 +206,7 @@ def time_axis(ax: plt.Axes, y0: int | None = None, y1: int | None = None, *, com
     # Everything below is drawn in the axis's scaled x (the years before the split; the break; then the later years).
     x0 = BREAK + gap_width(y0, y1, ax=ax, compressed=compressed, share=share)
     x1 = float(split(y1 + 0.5, y0, y1, ax=ax, compressed=compressed, share=share))
-    ax._tg_seam = (x0, x1)  # for figure code: the later segment, in the axis's scaled x
+    ax._lienzo_seam = (x0, x1)  # for figure code: the later segment, in the axis's scaled x
     if rule:
         if signature.bold():  # a wash over the later years, above the fills
             signature.seam_wash(ax, x0, x1)

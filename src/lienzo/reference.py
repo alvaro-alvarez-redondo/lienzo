@@ -5,8 +5,8 @@ their signatures (`revisions.signature`, decoded pixels) to `path`; `compare(pat
 figure whose image differs. A variant is a set of switches (`{}`: the defaults). Builds go to a temporary folder,
 so neither `out/`, the stable images nor the revisions are touched.
 
-    tg reference freeze FILE [--work W...] [--variant KEY=VALUE...]
-    tg reference check FILE
+    lienzo reference freeze FILE [--work W...] [--variant KEY=VALUE...]
+    lienzo reference check FILE
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def freeze(path: Path, works: list[str] | None, variants: list[dict]) -> dict:
     ref = {"frozen": date.today().isoformat(), "engine": versions.current(), "works": works,
            "variants": {_name(v): {"switches": v, "images": build_all(works, v)} for v in variants}}
     head = ("# Reference images: pixel signatures every reorganisation of the engine must reproduce.\n"
-            "# Written by `tg reference freeze`; checked by `tg reference check`.\n")
+            "# Written by `lienzo reference freeze`; checked by `lienzo reference check`.\n")
     path.write_text(head + yaml.safe_dump(ref, sort_keys=False, width=140), encoding="utf-8", newline="\n")
     return ref
 

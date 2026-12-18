@@ -262,7 +262,7 @@ def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_i
             if contrast(k, surface) < CONTRAST_MIN and not (e and contrast(e, surface) >= CONTRAST_MIN)]
     out.append(Check("contrast vs surface", "fail" if weak else "pass",
                      f"keys below {CONTRAST_MIN}:1 with no outline: {weak}" if weak else "ok"))
-    fig._tg_print = pc.as_dict()
+    fig._lienzo_print = pc.as_dict()
     return out
 
 

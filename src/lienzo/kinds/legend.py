@@ -65,7 +65,7 @@ def mark(label: str, color: str, *, marker: str = "o", size: float = 3.2, face: 
     """Key of a mark (a dot or an open circle), drawn without a line."""
     h = Line2D([], [], ls="none", marker=marker, markersize=size, markerfacecolor=face or color,
                markeredgecolor=color, markeredgewidth=edge_width, label=label, **kw)
-    h._tg_mark = True
+    h._lienzo_mark = True
     return h
 
 
@@ -87,11 +87,11 @@ def _draw(target, handles, ncol, kw):
     ordered = _row_major(list(handles), ncol)
     hmap = {Patch: _Square(), Line2D: _Line()}
     for h in handles:
-        if getattr(h, "_tg_mark", False):
+        if getattr(h, "_lienzo_mark", False):
             hmap[h] = _Mark()
     if isinstance(target, plt.Figure):  # the figure's bottom legend, which places (spacing.fit_legend)
         leg = target.legend(handles=ordered, loc="outside lower center", ncol=ncol, handler_map=hmap, **kw)
-        leg._tg_bottom = True
+        leg._lienzo_bottom = True
         return leg
     return target.legend(handles=ordered, loc="upper center", bbox_to_anchor=(0.5, kw.pop("y", -0.02)), ncol=ncol,
                          handler_map=hmap, **kw)
@@ -106,7 +106,7 @@ def side_legend(fig, handles: Sequence, xy: tuple[float, float], *, fontsize: fl
     hmap = {Patch: _Square(), Line2D: _Line()}
     for h in handles:
         h.set_label(house.panel_refs(h.get_label()))
-        if getattr(h, "_tg_mark", False):
+        if getattr(h, "_lienzo_mark", False):
             hmap[h] = _Mark()
     return fig.legend(handles=list(handles), loc="upper left", bbox_to_anchor=xy, ncol=1, handler_map=hmap, **style)
 

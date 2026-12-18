@@ -91,7 +91,7 @@ def caption_of(spec: Spec, fig: plt.Figure | None = None) -> str:
     """The caption as built: numbers filled, panel references in the profile's panel-label format."""
     from lienzo import style
     style.apply(spec.style)
-    return style.journal_text(style.panel_refs(fill(spec.caption, getattr(fig, "_tg_numbers", None))))
+    return style.journal_text(style.panel_refs(fill(spec.caption, figure_numbers(fig) if fig is not None else None)))
 
 
 class MarginError(ValueError):
@@ -125,7 +125,7 @@ def save_box(fig: plt.Figure) -> dict:
             for t in fig.findobj(Text) if t.get_visible() and t.get_text() and t.get_bbox_patch() is not None]
     finally:
         fig.set_dpi(old)
-    rule = getattr(fig, "_tg_rule", None)
+    rule = getattr(fig, "_lienzo_rule", None)
     outer = Bbox.union(boxes).padded(0.1)  # every artist inside, with room
     if rule is not None:
         from lienzo.kinds.signature import RULE_PT
@@ -143,26 +143,44 @@ def save_box(fig: plt.Figure) -> dict:
     return {"bbox_inches": Bbox.from_extents(x0, y0, x1, y1)}
 
 
+_WARNED_OLD_NUMBERS: set = set()
+
+
+def figure_numbers(fig) -> dict | None:
+    """The numbers the figure handed over with `lienzo.caption_numbers`; the older attribute `fig._tg_numbers` is still
+    read, with a one-time warning that the form is deprecated."""
+    numbers = getattr(fig, "_lienzo_numbers", None)
+    old = getattr(fig, "_tg_numbers", None)
+    if old is not None:
+        if not _WARNED_OLD_NUMBERS:
+            import sys
+            _WARNED_OLD_NUMBERS.add(True)
+            print("lienzo: `fig._tg_numbers = {...}` is deprecated; use `lienzo.caption_numbers(fig, {...})`",
+                  file=sys.stderr)
+        numbers = {**old, **(numbers or {})}
+    return numbers
+
+
 def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Path | None = None) -> list[Path]:
-    """Save every format, the caption (<id>.md) and the sidecar (<id>.json). Returns the written paths. A figure may
-    leave the numbers its caption states in `fig._tg_numbers` ({key: formatted text}); they fill the caption's
-    `{{key}}` placeholders and are kept in the sidecar's `numbers`. The PNG is rendered first and its margins checked
-: a figure with a blank band wider than MARGIN_MAX_MM on any side raises MarginError and writes nothing."""
+    """Save every format, the caption (<id>.md) and the sidecar (<id>.json). Returns the written paths. A figure hands
+    the numbers its caption states to `lienzo.caption_numbers(fig, {key: formatted text})`; they fill the caption's
+    `{{key}}` placeholders and are kept in the sidecar's `numbers`. The PNG is rendered first and its margins checked:
+    a figure with a blank band wider than MARGIN_MAX_MM on any side raises MarginError and writes nothing."""
     buf = io.BytesIO()
     box = save_box(fig)
     fig.savefig(buf, format="png", **box)
     png = buf.getvalue()
     dpi = plt.rcParams["savefig.dpi"]
     dpi = fig.dpi if dpi == "figure" else dpi
-    skip = rule_rows(dpi) if getattr(fig, "_tg_rule", None) is not None else 0  # check the sides below the rule
+    skip = rule_rows(dpi) if getattr(fig, "_lienzo_rule", None) is not None else 0  # check the sides below the rule
     mc = checks.margins(png, dpi, MARGIN_MAX_MM, skip_top_px=skip)
-    fig._tg_margins = mc.as_dict()
+    fig._lienzo_margins = mc.as_dict()
     if not mc.ok:
         plt.close(fig)
         raise MarginError(f"{spec.id}: blank band beyond {MARGIN_MAX_MM} mm: "
                           + ", ".join(f"{k} {v:.1f}" for k, v in mc.bands_mm.items() if v > MARGIN_MAX_MM))
     try:  # the one top gap and plot-to-legend gap, measured on this PNG's ink
-        fig._tg_spacing = spacing.check(fig, png, skip if skip else None)
+        fig._lienzo_spacing = spacing.check(fig, png, skip if skip else None)
     except spacing.SpacingError as e:
         plt.close(fig)
         raise spacing.SpacingError(f"{spec.id}: {e}") from None
@@ -176,8 +194,8 @@ def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Pa
         else:
             fig.savefig(p, **box, metadata=STABLE_METADATA.get(fmt))
         written.append(p)
-    numbers = auto_numbers(spec, getattr(fig, "_tg_numbers", None), fig)
-    fig._tg_numbers = numbers
+    numbers = auto_numbers(spec, figure_numbers(fig), fig)
+    fig._lienzo_numbers = numbers
     text = caption_of(spec, fig)
     plt.close(fig)
     commit = _commit()
@@ -192,10 +210,10 @@ def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Pa
         "id": spec.id, "status": spec.status, "engine": versions.current(), "commit": commit,
         "built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "inputs": fingerprints, "code_sha256": _sha(spec.module), "style": spec.style,
-        "stamp": getattr(fig, "_tg_stamped", None), "print": getattr(fig, "_tg_print", None),
-        "checks": getattr(fig, "_tg_checks", None),
-        "margins": getattr(fig, "_tg_margins", None), "spacing": getattr(fig, "_tg_spacing", None),
-        "numbers": numbers, "switches": getattr(fig, "_tg_switches", None),
+        "stamp": getattr(fig, "_lienzo_stamped", None), "print": getattr(fig, "_lienzo_print", None),
+        "checks": getattr(fig, "_lienzo_checks", None),
+        "margins": getattr(fig, "_lienzo_margins", None), "spacing": getattr(fig, "_lienzo_spacing", None),
+        "numbers": numbers, "switches": getattr(fig, "_lienzo_switches", None),
         "outputs": {p.name: _sha(p) for p in written},
     }, indent=1), encoding="utf-8")
     return written + [caption, side]

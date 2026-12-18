@@ -1,7 +1,7 @@
 """Figure revisions: `r1`, `r2`, … per figure id, a new one only when the figure's image changes.
 
 A change is a change of the decoded pixels (the bytes when an image cannot be decoded), measured against the
-figure's latest revision, so two builds with no image change never move the counter. `tg record --why TEXT` is the
+figure's latest revision, so two builds with no image change never move the counter. `lienzo record --why TEXT` is the
 release step: it compares each figure's current build (`out/<work>/<id>.png`, a real build: real inputs, default
 switches) with its latest revision and records the ones that changed.
 
@@ -60,7 +60,7 @@ def load(path: Path | None = None) -> dict:
 
 def save(reg: dict, path: Path | None = None) -> None:
     path = path or REGISTRY
-    head = ("# Figure revisions (README, «Versions»): written by `tg record`, never by hand. Per figure id, oldest\n"
+    head = ("# Figure revisions (README, «Versions»): written by `lienzo record`, never by hand. Per figure id, oldest\n"
             "# first. image: pixel signature of out/revisions/<id>/<rev>.png; aliases: old engine tags with that image.\n")
     body = yaml.safe_dump(dict(sorted(reg.items())), sort_keys=False, allow_unicode=True, width=120)
     tmp = path.with_suffix(".tmp")
@@ -190,7 +190,8 @@ def map_round(data: dict, reg: dict) -> tuple[dict, list[str]]:
     from lienzo import projects
     out = json.loads(json.dumps(data))
     left = []
-    outside = ("compare-", *projects.hook(data.get("work") or projects.default(), "OUTSIDE_VERSIONS", ()))
+    works = [data["work"]] if data.get("work") in projects.names() else projects.names()   # the combined page: all
+    outside = ("compare-", *(x for w in works for x in projects.hook(w, "OUTSIDE_VERSIONS", ())))
 
     def m(fid, vid):
         if vid in (None, "all") or str(vid).startswith(outside):

@@ -1,9 +1,9 @@
 """The review page as a private Claude artifact for the phone, and the filing of the rounds it stores.
 
-    tg review --artifact DIR      writes DIR/index.html and its images, ready for the artifact server's
+    lienzo review --artifact DIR      writes DIR/index.html and its images, ready for the artifact server's
                                   publish-from-files; a Claude session publishes it (owner only) and declares
                                   `db` with owner-only rules
-    tg file-rounds DUMP COMMENTS  writes the rounds a session read from the artifact's db (DUMP: db_list's lines)
+    lienzo file-rounds DUMP COMMENTS  writes the rounds a session read from the artifact's db (DUMP: db_list's lines)
                                   into COMMENTS (the folder where review rounds are filed)
 
 The page is `page.html` in a third mode, `mode: "artifact"`: the draft round lives in the artifact's db
@@ -37,10 +37,12 @@ PROPOSAL = "compare-variant_palette-"
 
 
 def comments_folder(work: str) -> Path:
-    """Where the work's review rounds are filed: its project.yaml `comments` (read from the root), else
-    `review/comments/` of the workspace."""
-    from lienzo import REPO_ROOT
-    folder = projects.config(work).get("comments")
+    """Where the work's review rounds are filed: its project.yaml `comments` (the combined page: the workspace's
+    `review.comments`), read from the root; else `review/comments/` of the workspace."""
+    from lienzo import REPO_ROOT, setting
+    from lienzo.review import categories
+    folder = ((setting("review") or {}).get("comments") if work == categories.ALL
+              else projects.config(work).get("comments"))
     return inputs.root_path(folder) if folder else REPO_ROOT / "review" / "comments"
 
 
@@ -82,8 +84,9 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
           comments: Path | None = None) -> dict:
     """Write DEST/index.html and the files it names (DEST is emptied of earlier builds' files first).
     Returns {"page", "files", "bytes"}. The round is the desktop page's open round (`static.round_for`)."""
+    from lienzo.review import categories
     dest = Path(dest).resolve()
-    work = projects.review_work(work)
+    work = categories.ALL if work in (None, categories.ALL) else work
     comments = comments or comments_folder(work)
     public, images, scripts = static.payload(work, round_name or static.round_for(comments), out_root)
     public["mode"] = "artifact"

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-__version__ = "0.1.5"
+__version__ = "0.1.6"
 CORE = Path(__file__).resolve().parent
 
 
@@ -33,3 +33,9 @@ def setting(key: str, default=None):
         return default
     value = (yaml.safe_load(WORKSPACE_FILE.read_text(encoding="utf-8")) or {}).get(key)
     return default if value is None else value
+
+
+def caption_numbers(fig, numbers: dict) -> None:
+    """Hand the core the numbers a figure's caption states: {key: formatted text}. They fill the caption's `{{key}}`
+    placeholders and are kept in the sidecar's `numbers`. Several calls add up; a later value of a key wins."""
+    fig._lienzo_numbers = {**(getattr(fig, "_lienzo_numbers", None) or {}), **dict(numbers)}

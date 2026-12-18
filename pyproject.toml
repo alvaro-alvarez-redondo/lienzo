@@ -1,6 +1,6 @@
 [project]
 name = "lienzo"
-version = "0.1.5"
+version = "0.1.6"
 description = "lienzo: Layered, Iterative ENgine, from Zero to Output. Charts, maps, scientific figures, diagrams and illustrations, with review rounds."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -33,7 +33,6 @@ Issues = "https://github.com/alvaro-alvarez-redondo/lienzo/issues"
 
 [project.scripts]
 lienzo = "lienzo.cli:main"
-tg = "lienzo.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

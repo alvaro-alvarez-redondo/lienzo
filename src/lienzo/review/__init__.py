@@ -5,7 +5,7 @@
   a build not yet recorded as «current», comparison images `out/<work>/compare-<id>-*.png`).
 - `server.serve(...)`: a standard-library HTTP server on 127.0.0.1 that serves the page, the images of the
   manifest only, and stores comments in `review/feedback-<round>.json` (atomic writes).
-- `static.build(...)`: the same page as a folder that opens with a double click (`tg review --static <dir>`).
+- `static.build(...)`: the same page as a folder that opens with a double click (`lienzo review --static <dir>`).
 The page shows the main figures only: specs the project numbers (its `number` hook), in number order, each with `kind` «manuscript», a `short` label (F1, F2…) and `newest`, the
 newest version that is not a comparison image: the default preferred version. A relegated figure keeps its
 number, labelled «Figure N (relegated)». Proposals, candidates and promoted figures without a
@@ -75,7 +75,7 @@ def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | 
         cur = export.destination(s, given) / f"{s.id}.png"   # the spec's own folder (its `output:`), as `record`
         if cur.exists() and (not revs or revisions.signature(cur) != revs[-1]["image"]):
             versions.append({"id": "current", "label": "Current build (not recorded)",
-                             "title": "built after the latest revision; `tg record` makes it one", "path": str(cur)})
+                             "title": "built after the latest revision; `lienzo record` makes it one", "path": str(cur)})
             engine.append("current")
         for c in sorted((out_root / work).glob(f"compare-{s.id}-*.png")):
             versions.append({"id": "compare-" + c.stem.split("-", 2)[2], "label": "Comparison: "
@@ -92,6 +92,25 @@ def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | 
                         "newest": newest, "pub_caption": " ".join((s.pub_caption or s.caption).split()),
                         "versions": versions})
     return {"work": work, "figures": figures}
+
+
+def manifest_all(out_root: Path | None = None, reg: dict | None = None, store: Path | None = None) -> dict:
+    """The combined page's manifest: every category of the workspace (`review.categories`), in order, each with its
+    figures as `manifest` lists them for their project (numbers, versions), the category's id and title added."""
+    from lienzo.review import categories
+    groups = categories.assign()
+    per_work: dict[str, dict] = {}
+    figures = []
+    for c in categories.categories():
+        for s in sorted(groups[c["id"]], key=lambda s: (number(s) if number(s) is not None else 10 ** 6, s.id)):
+            if s.work not in per_work:
+                per_work[s.work] = {f["id"]: f for f in manifest(s.work, out_root, reg, store)["figures"]}
+            f = per_work[s.work].get(s.id)
+            if f is not None:                        # on the page only if its project numbers it
+                figures.append({**f, "work": s.work, "category": c["id"], "label": f"{c['title']} · {f['label']}"})
+    return {"work": categories.ALL, "title": categories.title(),
+            "categories": [{"id": c["id"], "title": c["title"]} for c in categories.categories()],
+            "figures": figures}
 
 
 def new_round(today: date | None = None, folder: Path = FEEDBACK) -> str:

@@ -90,7 +90,7 @@ def panel_refs(text: str) -> str:
 
 
 # Switches: a profile declares SWITCHES (defaults) and SWITCH_VALUES; OVERRIDES holds the values of one run
-# (`tg build --set key=value`, or tests). switch(name) gives the value in force.
+# (`lienzo build --set key=value`, or tests). switch(name) gives the value in force.
 OVERRIDES: dict = {}
 _current: str = "house"
 

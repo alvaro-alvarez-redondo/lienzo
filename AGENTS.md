@@ -29,6 +29,11 @@ folder with that file from the current one upwards.
   figure, in the pack's `check_exceptions`: one variant and its recorded detail (the worst pair, the keys below
   3:1, the smallest size and the first small texts); a change that alters that detail stops the figure, one that
   leaves it as it was does not.
+- **Caption numbers.** A number a caption states comes from the figure: `lienzo.caption_numbers(fig, {key: text})`
+  fills the caption's `{{key}}` and the sidecar's `numbers`. Never type such a number into the caption.
+- **Review categories.** The review page groups figures by the workspace's `review.categories` (each project its
+  own category when none are set); a spec's `category:` overrides. Without `--work`, `review --static|--artifact`
+  builds the combined page of every category.
 - **Record the revision.** After a reviewed change, `lienzo record --work <work> --why "<round or rule>"` records a
   revision for each figure whose image changed; run twice, it records nothing.
 - **Never fill data.** Draw values exactly as the pinned inputs hold them: no gap-filling, interpolation, modelling or
@@ -40,7 +45,7 @@ folder with that file from the current one upwards.
 - **No polling.** Nothing watches review pages, stores or folders on a timer. A round is read when the user says so.
 
 ## Commands
-`lienzo` (alias `tg`): `list`, `check`, `build [ids] [--work W] [--set key=value]`, `review [--static DIR |
+`lienzo`: `list`, `check`, `build [ids] [--work W] [--set key=value]`, `review [--work W] [--static DIR |
 --artifact DIR]`, `record --work W --why TEXT`, `reference freeze|check FILE`, `pack new NAME [--use]`, `demo`.
 `lienzo pack new NAME` writes a blank pack: `pack.yaml`, an empty `rules.md` and a Custom whose roles have no palette
 chosen, so they show in greyscale (the neutral start); its palettes come only from `lienzo.proposals`. `lienzo demo`

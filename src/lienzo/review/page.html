@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Figure review</title>
 <!-- Written on Apple's Human Interface Guidelines.
-     Self-contained: system fonts, no web resources, works from file:// and from `tg review`. -->
+     Self-contained: system fonts, no web resources, works from file:// and from `lienzo review`. -->
 <style>
 /* ---------- tokens: semantic colours, light and dark (every text pair WCAG AA, checked in the design note) ---- */
 :root {
@@ -120,6 +120,11 @@ body { overflow: hidden; }
 .sidebar .gh { height: 0; border-top: 1px solid var(--separator); margin: 6px 10px; }   /* a line, no title */
 .sidebar .gh:first-child { border-top: 0; margin: 0; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
+/* the combined page: a section per review category, its title above its figures, and a selector that jumps to one */
+.sidebar .ch { margin: 8px 14px 4px; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--label-2);
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar .catsel { display: block; width: calc(100% - 12px); min-height: 32px; margin: 6px 6px 0; font-size: 13px; }
+.app.rail .sidebar .ch, .app.rail .sidebar .catsel { display: none; }
 .row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center;
        column-gap: 6px; height: 32px; margin: 1px 6px; padding: 0 8px 0 0; border-radius: 8px; color: var(--label);
        font-size: 13px; text-decoration: none; }
@@ -611,8 +616,8 @@ if (typeof module !== "undefined") module.exports = TG;
 </script>
 <script>
 "use strict";
-/* The page. Static mode (`tg review --static`): manifest embedded above; drafts in this browser (localStorage);
-   «Save» downloads the round («saving» below). Server mode (`tg review`): manifest and comments
+/* The page. Static mode (`lienzo review --static`): manifest embedded above; drafts in this browser (localStorage);
+   «Save» downloads the round («saving» below). Server mode (`lienzo review`): manifest and comments
    through /api/*. */
 const EMB = JSON.parse(document.getElementById("tg-data").textContent);
 const STATIC = EMB !== null;
@@ -670,8 +675,9 @@ function today() {
 /* ---------- window toolbar ---------- */
 function paintBar() {
   const st = FB.round_status === "submitted" ? "Finished" : "In progress";
-  $("tSub").textContent = `${M.work.toUpperCase()} · Round ${M.round} · ${st}`;
-  document.title = `Figure review · ${M.work.toUpperCase()}`;      // the project's name from the data
+  const name = M.label || M.work.toUpperCase();      // the combined page's title, else the project's name
+  $("tSub").textContent = `${name} · Round ${M.round} · ${st}`;
+  document.title = `Figure review · ${name}`;
   $("tName").textContent = reviewer() || "Name…";
   $("tName").setAttribute("aria-label", `Reviewer: ${reviewer()}. Change the name`);
 }
@@ -712,7 +718,7 @@ function askName(change) {           // at start (no name yet) or from the toolb
 /* ---------- saving ----------
    Static mode: drafts stay in this browser (localStorage) as they are typed; «Save» downloads the round as a JSON file
    through the browser's ordinary download (any browser), marks it finished and starts an empty round; data files the
-   downloaded file in comments/. Server mode (`tg review`): every comment goes to /api/feedback as it is typed. */
+   downloaded file in comments/. Server mode (`lienzo review`): every comment goes to /api/feedback as it is typed. */
 function touched(e) {
   if (e) e.timestamp = TG.now();
   FB.updated = TG.now(); FB.reviewer = reviewer();
@@ -858,9 +864,21 @@ function customProposal() {
 function renderIndex() {
   const nav = $("index");
   let html = "", group = null;
+  const cats = M.categories || [], here = items[cur] && items[cur].type === "figure" ? items[cur].f.category : null;
+  const firstOf = (id) => items.findIndex((x) => x.type === "figure" && x.f.category === id);
+  const shown = cats.filter((c) => firstOf(c.id) >= 0);
   items.forEach((it, k) => {
-    const g = it.type === "proposal" ? "Colour proposals" : "Figures";   // groups parted by a line, no title
-    if (g !== group) { if (group) html += "</ul>"; group = g; html += `<div class="gh" role="separator" aria-label="${g}"></div><ul>`; }
+    const cat = it.type === "figure" && cats.length ? cats.find((c) => c.id === it.f.category) : null;
+    const g = it.type === "proposal" ? "Colour proposals" : cat ? "category " + cat.id : "Figures";   // parted by a line
+    if (g !== group) {
+      if (group) html += "</ul>";
+      if (cat && shown.length > 1 && !String(group).startsWith("category "))   // the selector, above the first section
+        html += `<select class="catsel" id="catSel" aria-label="Go to a category">${shown.map((c) =>
+          `<option value="${esc(c.id)}"${c.id === here ? " selected" : ""}>${esc(c.title)}</option>`).join("")}</select>`;
+      group = g;
+      html += `<div class="gh" role="separator" aria-label="${esc(cat ? cat.title : g)}"></div>`
+        + (cat ? `<h2 class="ch" title="${esc(cat.title)}">${esc(cat.title)}</h2>` : "") + "<ul>";
+    }
     const on = k === cur ? ' aria-current="page"' : "";
     if (it.type === "proposal") {          // no count badge; the count is in the tooltip
       const n = TG.proposalCount(FB, it.key);
@@ -876,6 +894,8 @@ function renderIndex() {
   });
   nav.innerHTML = html + (group ? "</ul>" : "");
   nav.querySelectorAll("a.row").forEach((a) => { a.onclick = (ev) => { ev.preventDefault(); show(+a.dataset.k); }; });
+  const cs = $("catSel");
+  if (cs) cs.onchange = () => { const k = firstOf(cs.value); if (k >= 0) show(k); };
   labelShift();
 }
 /* The figure labels' ink centred on their box in every engine: the font's own metrics, read through a canvas, say
@@ -1169,7 +1189,7 @@ addEventListener("resize", () => { sizeStages(); applyZoom(); });
 
 /* ---------- a colour proposal (comments on the proposal, each palette and each colour, an example
    beside each palette and proposed colours) ----------
-   The figures drawn with each proposal are the engine's own builds (`tg build --set palette=<key>`), listed among each
+   The figures drawn with each proposal are the engine's own builds (`lienzo build --set palette=<key>`), listed among each
    figure's versions; choosing a proposal in the sidebar shows every figure with it. Nothing here changes a figure. */
 function renderProposal(it) {
   const p = it.p, key = it.key, box = $("content"), cu = !!p.custom;
@@ -1466,11 +1486,19 @@ document.addEventListener("keydown", (ev) => {
     if (artDraft && artDraft.reviewer && !reviewer()) { memName = artDraft.reviewer; store.set("tg-review-reviewer", memName); }
   }
   await askName(false);
+  const before = M.categories ? (M.works || []) : [];   // the combined page: each project's own page came before it
   if (STATIC) {
-    const r = store.get(RKEY()); if (r && TG.ROUND_RE.test(r) && r > M.round) M.round = r;   // moved on by a Save
+    let r = store.get(RKEY());
+    for (const w of before) { const x = store.get(`tg-review-round-${w}`); if (x && TG.ROUND_RE.test(x) && (!r || x > r)) r = x; }
+    if (r && TG.ROUND_RE.test(r) && r > M.round) M.round = r;   // moved on by a Save
   }
   let saved = null;
   try { saved = JSON.parse(store.get(LSKEY()) || "null"); } catch (e) { saved = null; }
+  if (!saved) for (const w of before) {   // a draft typed on a project's own page, kept in this browser
+    let s = null;
+    try { s = JSON.parse(store.get(`tg-review-${w}-${M.round}`) || "null"); } catch (e) { s = null; }
+    if (s && (!saved || (s.updated || "") > (saved.updated || ""))) saved = { ...s, work: M.work };
+  }
   if (artDraft && TG.ROUND_RE.test(artDraft.round) && artDraft.round >= M.round) {   // the newer draft wins
     if (artDraft.round > M.round || !saved || saved.round !== artDraft.round || (artDraft.updated || "") >= (saved.updated || "")) saved = artDraft;
     M.round = artDraft.round;

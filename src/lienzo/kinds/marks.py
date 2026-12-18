@@ -23,12 +23,12 @@ NOTE_PT = 6
 def _reserve(fig: plt.Figure, *, top_mm: float | None = None, bottom_mm: float | None = None) -> None:
     """Keep a band free at the top or bottom of a figure for stamps and notes. Works with the constrained
     layout (the band is left out of the area the axes may use); other layouts are left as they are."""
-    bands = getattr(fig, "_tg_bands", {"top": 0.0, "bottom": 0.0})
+    bands = getattr(fig, "_lienzo_bands", {"top": 0.0, "bottom": 0.0})
     if top_mm is not None:
         bands["top"] = max(bands["top"], top_mm)
     if bottom_mm is not None:
         bands["bottom"] = max(bands["bottom"], bottom_mm)
-    fig._tg_bands = bands
+    fig._lienzo_bands = bands
     engine = fig.get_layout_engine()
     if engine is not None and hasattr(engine, "set") and "rect" in engine.get():
         h = fig.get_figheight() * 25.4
@@ -87,7 +87,7 @@ def stamp_mark(fig: plt.Figure, text: str) -> None:
     _reserve(fig, top_mm=3)
     fig.text(0.998, 0.998, text, ha="right", va="top", fontsize=5, color="#8A8A8A", fontstyle="italic",
              gid="tg-stamp")
-    fig._tg_stamped = text
+    fig._lienzo_stamped = text
 
 
 def panel_letter(ax: plt.Axes, letter: str, title: str | None = None, *, size: float | None = None,

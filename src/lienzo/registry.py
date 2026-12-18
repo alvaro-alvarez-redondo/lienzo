@@ -29,7 +29,7 @@ class Spec:
     height_mm: float = 80
     params: dict = field(default_factory=dict)  # figure-specific constants (orders, bins, colours, spans)
     style: str = "house"       # style profile applied before the build (style.PROFILES)
-    stamp: str | None = None   # text of a discreet stamp the CLI adds (e.g. internal draft); `tg build --no-stamp` drops it
+    stamp: str | None = None   # text of a discreet stamp the CLI adds (e.g. internal draft); `lienzo build --no-stamp` drops it
     replaces: str | None = None    # id of the figure this one redraws (e.g. a coauthor's figure)
     manuscript: str | None = None  # where the figure stands in a manuscript (e.g. «Figure 4»)
     pub_caption: str | None = None  # the publication caption: <= 120 words, no internal provenance
@@ -38,6 +38,7 @@ class Spec:
     review: str | None = None      # the reviewer's call on the review page: «promoted» to a figure without a
                                    # number yet, or «relegated» to the suggested figures; `manuscript` is kept
     review_label: str | None = None  # the page's label of a promoted figure (default «Figure (promoted)»)
+    category: str | None = None    # the review category the figure belongs to, overriding the workspace's
     path: Path | None = None
 
     @property

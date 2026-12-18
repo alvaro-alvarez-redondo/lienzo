@@ -56,7 +56,7 @@ def ink_mask(png: bytes) -> np.ndarray:
 
 
 def bottom_legends(fig) -> list:
-    return [lg for lg in fig.legends if getattr(lg, "_tg_bottom", False)]
+    return [lg for lg in fig.legends if getattr(lg, "_lienzo_bottom", False)]
 
 
 def legend_gap_px(fig, legends) -> tuple[int, int] | None:
@@ -74,7 +74,7 @@ def legend_gap_px(fig, legends) -> tuple[int, int] | None:
 
 def fit_legend(fig) -> None:
     """Move the bottom legend so that LEGEND_GAP_MM of blank separate it from the plots' lowest ink. The shift is
-    a whole number of pixels, so the legend's raster is the same before and after. Leaves `fig._tg_spacing`."""
+    a whole number of pixels, so the legend's raster is the same before and after. Leaves `fig._lienzo_spacing`."""
     legends = bottom_legends(fig)
     if not legends:
         return
@@ -87,7 +87,7 @@ def fit_legend(fig) -> None:
         bb = lg.get_bbox_to_anchor().transformed(fig.transFigure.inverted())
         lg.set_bbox_to_anchor((bb.x0, bb.y0 + shift / rows, bb.width, bb.height), transform=fig.transFigure)
     blank, _ = legend_gap_px(fig, legends)
-    fig._tg_spacing = {"legend_mm": round(blank * 25.4 / dpi(), 2)}
+    fig._lienzo_spacing = {"legend_mm": round(blank * 25.4 / dpi(), 2)}
 
 
 def ink_top_in(fig, hide=()) -> float | None:
@@ -110,7 +110,7 @@ def top_gap_mm(png: bytes, rule_px: int) -> float:
 
 def check(fig, png: bytes, rule_px: int | None) -> dict:
     """The figure's gaps against, as the sidecar keeps them; raises SpacingError when one is off."""
-    out = dict(getattr(fig, "_tg_spacing", {}))
+    out = dict(getattr(fig, "_lienzo_spacing", {}))
     if rule_px is not None:
         out["top_mm"] = round(top_gap_mm(png, rule_px), 2)
     want = {"top_mm": TOP_GAP_MM, "legend_mm": LEGEND_GAP_MM}

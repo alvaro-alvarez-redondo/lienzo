@@ -49,8 +49,32 @@ five small texts for type size. A change that leaves that summary as it was is n
 stops the figure.
 Everything else is a pack's rule.
 
+**Caption numbers.** A figure's caption may cite numbers the figure computes: `{{key}}` in the spec's `caption`. The
+module hands them over with `lienzo.caption_numbers(fig, {key: formatted text})` before it returns the figure; they
+fill the placeholders and are kept in the sidecar's `numbers`. Several calls add up. (The older form, setting
+`fig._tg_numbers`, is still read, with a warning that it is deprecated.)
+
+**Review categories.** The review page groups the figures into categories the user defines, in
+`config/workspace.yaml`:
+
+```yaml
+review:
+  title: Papers                        # the combined page's name (default «All figures»)
+  comments: review/comments            # the phone page's rounds folder, from the workspace (the default)
+  categories:                          # in the page's order
+    - {id: article_1, title: "Article 1", projects: [atlas]}
+    - {id: chapter_2, title: "Chapter 2", projects: [notes], figures: [atlas-overview]}
+```
+
+A figure belongs to the category its spec names (`category:`), else to the one that lists it in `figures`, else to
+the one that lists its project. With no `categories`, each project is a category of its own, so a new workspace needs
+no configuration. An unknown project, figure or category, a duplicate id, or a figure that falls in two categories is
+an error. `review --static DIR` and `--artifact DIR` without `--work` build the combined page (`figure_review.html`):
+one section per category, each with its own figure numbers (the project's `number` hook), the colour proposals once,
+comments keyed by figure id. `--work W` builds that project's page alone (`W-figure_review.html`).
+
 **Review folders.** `review --static DIR` and `--artifact DIR` record the files they write in
-`DIR/.lienzo-<static|artifact>-<work>.json` and on a rebuild remove only files their own previous run wrote, never a
+`DIR/.lienzo-<static|artifact>-<work>.json` (the combined page's work is `all`) and on a rebuild remove only files their own previous run wrote, never a
 file another record in DIR lists (an older record without a work, from lienzo 0.1.2, only protects its files). A
 folder with no record is never pruned: the files an older lienzo would have removed are listed as a warning.
 
@@ -65,7 +89,7 @@ mkdir my-figures && cd my-figures
 lienzo pack new mine --use      # a blank pack: every colour role greyscale until you choose a palette
 lienzo demo                     # a demo project: two figures on synthetic data
 lienzo build                    # builds them into out/demo/
-lienzo review --static review   # the review page: review/demo-figure_review.html
+lienzo review --static review   # the review page: review/figure_review.html
 ```
 
 Then copy the demo's spec and module (`projects/demo/figures/`) to start a figure of your own, and choose palettes for
@@ -73,7 +97,7 @@ your pack's colour roles in `packs/mine/custom.py`.
 
 ## Commands
 
-`lienzo` (alias `tg`): `list`, `check`, `build [ids] [--work W] [--out DIR] [--set key=value]`, `review [--round R]
+`lienzo`: `list`, `check`, `build [ids] [--work W] [--out DIR] [--set key=value]`, `review [--work W] [--round R]
 [--static DIR | --artifact DIR]`, `record --work W --why TEXT` (a revision for each figure whose image changed),
 `map-comments`, `file-rounds`, `sheet`, `contact`, `reference freeze|check FILE` (pixel signatures to prove a
 reorganisation changed no image), `pack new NAME [--use]`, `demo`.
