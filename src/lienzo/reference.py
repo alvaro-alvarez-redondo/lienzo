@@ -41,7 +41,12 @@ def build_all(works: list[str], switches: dict) -> dict[str, str]:
     return out
 
 
-def freeze(path: Path, works: list[str], variants: list[dict]) -> dict:
+def freeze(path: Path, works: list[str] | None, variants: list[dict]) -> dict:
+    """Freeze `works` (default: every project of the workspace); an empty list is refused."""
+    from lienzo import projects
+    works = list(works or projects.names())
+    if not works or not any(registry.all_specs(w) for w in works):
+        raise ValueError("reference freeze: no figure to freeze (no project, or projects without figures)")
     ref = {"frozen": date.today().isoformat(), "engine": versions.current(), "works": works,
            "variants": {_name(v): {"switches": v, "images": build_all(works, v)} for v in variants}}
     head = ("# Reference images (T226): pixel signatures every reorganisation of the engine must reproduce.\n"
@@ -53,6 +58,8 @@ def freeze(path: Path, works: list[str], variants: list[dict]) -> dict:
 def compare(path: Path) -> dict[str, list[str]]:
     """{variant: [figure ids whose image differs from the reference, or that are missing]}."""
     ref = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not any(v["images"] for v in ref["variants"].values()):
+        raise ValueError(f"{path}: holds no reference image, so nothing can be checked")
     out = {}
     for name, v in ref["variants"].items():
         now = build_all(ref["works"], v["switches"])

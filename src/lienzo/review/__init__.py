@@ -50,8 +50,9 @@ def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | 
              store: Path | None = None) -> dict:
     """{"figures": [{id, title, label, pub_caption, versions: [{id, label[, title], path[, aliases]}]}]}; only
     existing files. Engine images are the figure's revisions; a build not yet recorded is «current»."""
+    from lienzo import export
     work = projects.review_work(work)
-    out_root = out_root or REPO_ROOT / "out"
+    given, out_root = out_root, out_root or REPO_ROOT / "out"
     reg = revisions.load() if reg is None else reg
     store = store or out_root / "revisions"
     cols = inputs.local_paths().get("before_after", {}).get(work, {})
@@ -71,7 +72,7 @@ def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | 
                 versions.append({"id": r["rev"], "label": revisions.label(r), "title": revisions.hover(r),
                                  "path": str(img), **({"aliases": list(r["aliases"])} if r.get("aliases") else {})})
         engine = [v["id"] for v in versions if v["id"].startswith("r")]
-        cur = out_root / work / f"{s.id}.png"
+        cur = export.destination(s, given) / f"{s.id}.png"   # the spec's own folder (its `output:`), as `record`
         if cur.exists() and (not revs or revisions.signature(cur) != revs[-1]["image"]):
             versions.append({"id": "current", "label": "Current build (not recorded)",
                              "title": "built after the latest revision; `tg record` makes it one", "path": str(cur)})

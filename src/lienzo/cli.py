@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-from lienzo import export, inputs, latest, projects, registry, spacing, style
+from lienzo import export, inputs, latest, pack, projects, registry, spacing, style
 from lienzo.kinds.marks import stamp_mark
 from lienzo.style import checks
 
@@ -47,19 +47,28 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     if signature.bold():  # type by role, set before the layout is frozen
         signature.retype(fig)
     freeze_layout(fig)
-    spacing.fit_legend(fig)  #  : the one plot-to-legend gap
+    spacing.fit_legend(fig)  # the one plot-to-legend gap
     if signature.bold():  # the top rule, the top gap above the highest ink
         signature.masthead(fig)
     prof = style._profile(spec.style)
     fig._tg_switches = ({k: style.switch(k, spec.style) for k in getattr(prof, "SWITCHES", {})}   # the profile's
                         if spec.style != "house" else None)
-    if prof is not None and hasattr(prof, "PRINT"):  # the profile's print box: no text under its floor
-        pc = checks.print_size(fig, prof.WIDTH_MM[spec.width], prof.PRINT["max_height_mm"], prof.PRINT["floor_pt"],
-                                 pad_in=export.PAD_IN)
-        fig._tg_print = pc.as_dict()
-        if not pc.ok:
-            raise PrintSizeError(f"{spec.id}: text under {pc.floor_pt} pt at print size "
-                                 f"(scale {pc.scale:.2f}): {pc.small[:5]}")
+    # The required checks (type size at print size, colour vision, contrast of the keys): a failure stops the
+    # figure unless the pack lists it for this figure (`check_exceptions`); warnings never do.
+    box = getattr(prof, "PRINT", None) or checks.PRINT_DEFAULT
+    width = (prof.WIDTH_MM if prof is not None else style.WIDTH_MM)[spec.width]
+    results = checks.figure(fig, width_mm=width, max_height_mm=box["max_height_mm"], floor_pt=box["floor_pt"],
+                            pad_in=export.PAD_IN)
+    fig._tg_checks = [{"check": c.name, "state": c.state, "level": c.level, "detail": c.detail} for c in results]
+    failed = checks.failures(results, pack.check_exceptions(spec.id))
+    if failed:                                # a figure that stops is closed, so failed builds hold no memory
+        import matplotlib.pyplot as plt
+        plt.close(fig)
+    if any(c.name == "minimum type size" for c in failed):
+        raise PrintSizeError(f"{spec.id}: text under {box['floor_pt']} pt at print size: "
+                             f"{next(c.detail for c in failed if c.name == 'minimum type size')}")
+    if failed:
+        raise CheckError(f"{spec.id}: required check failed: " + "; ".join(f"{c.name}: {c.detail}" for c in failed))
     if inspect is not None:
         inspect(fig)
     written = export.save(fig, spec, prints, out_root)
@@ -134,6 +143,10 @@ class PrintSizeError(ValueError):
     pass
 
 
+class CheckError(ValueError):
+    """A required check failed on a built figure."""
+
+
 def check(specs: list[registry.Spec]) -> int:
     """Validate specs and every pinned input. A missing file is reported; a hash mismatch, an unknown input or
     a spec naming an unpinned input is an error (exit 1)."""
@@ -197,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     rf = sub.add_parser("reference", help="freeze or check the reference images of a reorganisation")
     rf.add_argument("action", choices=("freeze", "check"))
     rf.add_argument("file", type=Path)
-    rf.add_argument("--work", action="append", default=[], help="works to freeze (repeatable)")
+    rf.add_argument("--work", action="append", default=[], help="works to freeze (repeatable; default: every project)")
     rf.add_argument("--variant", action="append", default=[], metavar="KEY=VALUE[,KEY=VALUE]",
                     help="a variant besides the defaults (repeatable)")
     pk = sub.add_parser("pack", help="style packs")
@@ -292,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             for p in build(s, a.out, cache, stamp=not a.no_stamp):
                 print(p)
-        except (inputs.InputError, PrintSizeError, export.MarginError, spacing.SpacingError) as e:
+        except (inputs.InputError, PrintSizeError, CheckError, export.MarginError, spacing.SpacingError) as e:
             print(f"NOT BUILT {s.id}: {e}", file=sys.stderr)
             failed.append(s.id)
     if failed:

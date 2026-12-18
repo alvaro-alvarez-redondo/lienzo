@@ -815,7 +815,9 @@ const CUSTOM_TEXT = {
   character: "Each palette taken from the palettes you choose; a role with none chosen is greyscale",
   eyebrow: "Your own combination of palettes · internal evaluation",
   about: "Choose for each palette the published palette that supplies it. A palette with none chosen is drawn in greyscale, the neutral start. Select a colour to comment on it or to propose another one. A colour or palette you change here is changed in Custom itself in the next release, never added as a new palette.",
-  changes_note: "" };
+  changes_note: "",
+  choice_note_custom: "Custom: the palettes chosen and the colours proposed here change Custom itself in the next release.",
+  choice_note_proposal: "The colour proposal chosen on the review page; no figure changed." };
 const customText = (k) => { const t = (M.custom || {})[k]; return t == null ? CUSTOM_TEXT[k] : t; };
 function customProposal() {
   const base = M.proposals[0];
@@ -1417,9 +1419,7 @@ async function saveChoice(p) {      // the chosen proposal and its comments, dow
      panels about the palettes it takes (their proposed colours shape it). */
   const takes = (c) => c.proposal === key || (!!p.custom && p.roles.some((r) => r.from === c.proposal && r.role === c.palette));
   const body = { kind: "proposal_choice", format: TG.FORMAT, work: M.work, engine_release: M.engine,
-    created: TG.now(), reviewer: reviewer(), note: p.custom
-      ? "Custom, the engine's default combination (T224): the palettes chosen and the colours proposed here change Custom itself in the next release (D201)."
-      : "Internal evaluation (T187): the colour proposal chosen on the review page; no figure changed.",
+    created: TG.now(), reviewer: reviewer(), note: customText(p.custom ? "choice_note_custom" : "choice_note_proposal"),
     proposal: key, name: p.name, roles: p.roles, checks: p.checks,
     ...(p.custom ? { selections: Object.fromEntries(p.roles.map((r) => [r.role, { proposal: r.from, name: r.from_name }])) } : {}),
     proposal_comments: FB.proposal_comments.filter((c) => takes(c) && (c.comment.trim() || c.new_hex)) };

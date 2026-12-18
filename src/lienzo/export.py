@@ -193,6 +193,7 @@ def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Pa
         "built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "inputs": fingerprints, "code_sha256": _sha(spec.module), "style": spec.style,
         "stamp": getattr(fig, "_tg_stamped", None), "print": getattr(fig, "_tg_print", None),
+        "checks": getattr(fig, "_tg_checks", None),
         "margins": getattr(fig, "_tg_margins", None), "spacing": getattr(fig, "_tg_spacing", None),
         "numbers": numbers, "switches": getattr(fig, "_tg_switches", None),
         "outputs": {p.name: _sha(p) for p in written},

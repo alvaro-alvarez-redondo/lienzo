@@ -21,9 +21,13 @@ bar_key, colour_role}`; none by default) and name the months of revision labels 
 Relative paths in a project (outputs, inputs, comments) are read from the workspace, or from the folder `root` names
 in `config/paths.local.yaml`.
 
-**Checks.** Required for every figure: colour vision (colour-vision-deficiency and normal-vision separations,
-greyscale neighbours), contrast against the surface, minimum type size at print size, data integrity (pins, flow and
-ledger sums). Warnings only: lightness band and chroma floor. Everything else is a pack's rule.
+**Checks.** Every build runs the required checks on the finished figure and stops it (`NOT BUILT`) when one fails:
+minimum type size at print size (the profile's `PRINT`, else 6 pt with the figure's width and at most 230 mm high);
+colour vision of its legend keys (colour-vision-deficiency and normal-vision separations, greyscale neighbours);
+contrast of each key against the surface (below 3:1 only with an outline). Data integrity is checked as inputs load
+(pins) and as flows and ledgers are drawn (sums). Warnings only: lightness band and chroma floor. Results go to the
+sidecar (`checks`). A pack may excuse a failing check for one figure, listed with the value that fails
+(`check_exceptions` in `pack.yaml`: `{figure id: [{check, value, why}]}`); everything else is a pack's rule.
 
 **Data.** Figures draw values exactly as their pinned inputs hold them: no gap-filling, interpolation, modelling or
 correction. A real input is pinned by the SHA-256 of its file; synthetic inputs are for development and their figures

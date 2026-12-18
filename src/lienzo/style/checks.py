@@ -202,3 +202,63 @@ def print_size(fig, width_mm: float, max_height_mm: float, floor_pt: float = 6.0
         if pt < floor_pt - 1e-6:
             small.append((t.get_text()[:40], pt))
     return PrintCheck(w_in * 25.4, h_in * 25.4, scale, min(sizes) if sizes else float("nan"), small, floor_pt)
+
+
+# --- A built figure's required checks ----------------------------------------------------------------------------------
+
+# The print box and type floor of a figure whose style profile sets none (`PRINT`): its width, at most this high.
+PRINT_DEFAULT = {"max_height_mm": 230.0, "floor_pt": 6.0}
+
+
+def legend_keys(fig) -> list[tuple[str, str | None]]:
+    """[(colour, edge colour or None)] of every legend key of the figure (figure and axes legends), in order, each
+    colour once: the categories a reader must tell apart."""
+    from matplotlib.colors import to_hex, to_rgba
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    legends = list(fig.legends) + [ax.get_legend() for ax in fig.axes if ax.get_legend() is not None]
+    out, seen = [], set()
+    for lg in legends:
+        for h in getattr(lg, "legend_handles", []):
+            face = edge = None
+            if isinstance(h, Patch):
+                fc, ec = h.get_facecolor(), h.get_edgecolor()
+                face = to_hex(fc) if fc[3] > 0 else None
+                edge = to_hex(ec) if ec[3] > 0 and h.get_linewidth() > 0 else None
+                if face is None:
+                    face, edge = edge, None
+            elif isinstance(h, Line2D):
+                c = h.get_color() if h.get_linestyle() not in ("None", "none", "") else h.get_markerfacecolor()
+                if isinstance(c, str) and c.lower() == "none":
+                    c = h.get_markeredgecolor()
+                face = to_hex(to_rgba(c))
+            if face and face not in seen:
+                seen.add(face)
+                out.append((face, edge))
+    return out
+
+
+def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_in: float = 0.02,
+           surface: str = "#FFFFFF") -> list[Check]:
+    """The required checks of a built figure, and its warnings: minimum type size at print size (`print_size`);
+    colour vision and greyscale neighbours of its legend keys (`check_categorical`, every pair); contrast of each
+    key against the surface (below CONTRAST_MIN:1 a key passes only with an outline that reaches it)."""
+    pc = print_size(fig, width_mm, max_height_mm, floor_pt, pad_in=pad_in)
+    out = [Check("minimum type size", "pass" if pc.ok else "fail",
+                 f"min {pc.min_pt:.2f} pt at print size (floor {floor_pt})"
+                 + (f"; under it: {[(t, round(s, 2)) for t, s in pc.small[:5]]}" if pc.small else ""))]
+    keys = legend_keys(fig)
+    if len(keys) >= 2:
+        out += [c for c in check_categorical([k for k, _ in keys], pairs="all", surface=surface)
+                if c.name != "contrast vs surface"]
+    weak = [(k, round(contrast(k, surface), 2)) for k, e in keys
+            if contrast(k, surface) < CONTRAST_MIN and not (e and contrast(e, surface) >= CONTRAST_MIN)]
+    out.append(Check("contrast vs surface", "fail" if weak else "pass",
+                     f"keys below {CONTRAST_MIN}:1 with no outline: {weak}" if weak else "ok"))
+    fig._tg_print = pc.as_dict()
+    return out
+
+
+def failures(results: list[Check], excepted=frozenset()) -> list[Check]:
+    """The required checks that failed, leaving out those the pack excepts for this figure."""
+    return [c for c in results if c.level == REQUIRED and c.state == "fail" and c.name not in excepted]

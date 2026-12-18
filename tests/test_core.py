@@ -206,3 +206,130 @@ def test_revision_labels_name_months_in_english_unless_the_pack_says(monkeypatch
     monkeypatch.setitem(pack.META, "months", ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct",
                                               "nov", "dic"])
     assert revisions.label(rev).startswith("r3 · 11 dic")
+
+
+# --- 0.1.2: reference freeze defaults; review page reads `output:`; pruning only what a command wrote -------------------
+
+def test_reference_freeze_takes_every_project_and_refuses_nothing(tmp_path):
+    from lienzo import reference
+    ref = reference.freeze(tmp_path / "ref.yaml", None, [{}])
+    assert ref["works"] == ["demo"] and len(ref["variants"]["default"]["images"]) == 2
+    assert reference.compare(tmp_path / "ref.yaml") == {"default": []}
+    (tmp_path / "empty.yaml").write_text("works: []\nvariants: {default: {switches: {}, images: {}}}\n",
+                                         encoding="utf-8")
+    with pytest.raises(ValueError):
+        reference.compare(tmp_path / "empty.yaml")
+    with pytest.raises(ValueError):
+        reference.freeze(tmp_path / "none.yaml", ["no_such_project"], [{}])
+
+
+def test_the_review_page_finds_a_build_in_the_specs_own_output_folder(monkeypatch):
+    import dataclasses
+    import shutil
+    from lienzo import review
+    assert cli.main(["build", "--work", "demo"]) == 0
+    spec = registry.all_specs("demo")[0]
+    moved = dataclasses.replace(spec, output="figs_out")
+    (WORKSPACE / "figs_out").mkdir(exist_ok=True)
+    shutil.copyfile(WORKSPACE / "out" / "demo" / f"{spec.id}.png", WORKSPACE / "figs_out" / f"{spec.id}.png")
+    monkeypatch.setattr(review.registry, "all_specs", lambda work=None: [moved])
+    f = review.manifest("demo")["figures"][0]
+    cur = next(v for v in f["versions"] if v["id"] == "current")
+    assert cur["path"] == str(WORKSPACE.resolve() / "figs_out" / f"{spec.id}.png")
+
+
+def test_review_folders_remove_only_what_they_wrote(tmp_path):
+    from lienzo.review import artifact
+    assert cli.main(["build", "--work", "demo"]) == 0
+    dest = tmp_path / "page"
+    (dest / "figures" / "coverage").mkdir(parents=True)
+    foreign = [dest / "figures" / "coverage" / "mine.png", dest / "figures" / "other" / "mine.png",
+               dest / "keep.webp", dest / "sub" / "example.js"]
+    for p in foreign:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"not lienzo's")
+    static.build(dest, "demo")
+    static.build(dest, "demo")
+    (dest / "figures" / "gone").mkdir()
+    (dest / "figures" / "gone" / "r01.png").write_bytes(b"x")              # as if an earlier run had written it
+    static.record_written(dest, "static", static.written(dest, "static") | {"figures/gone/r01.png"})
+    static.build(dest, "demo")
+    assert not (dest / "figures" / "gone").exists()
+    artifact.build(dest, "demo")
+    artifact.build(dest, "demo")
+    assert all(p.read_bytes() == b"not lienzo's" for p in foreign)
+    assert (dest / "figures" / "coverage" / "current.png").exists() and (dest / "index.html").exists()
+
+
+# --- 0.1.2: every build runs the required checks ------------------------------------------------------------------------
+
+BAD_SPEC = """id: bad-{topic}
+work: bad
+status: draft
+title: t
+message: m
+caption: c
+inputs: []
+output: null
+width: two_column
+height_mm: 40
+"""
+BAD_FIGURES = {
+    "reds": "ax.bar([0, 1], [1, 2], color=['#D62728', '#D7302A'], label=None)\n"
+            "    from matplotlib.patches import Patch\n"
+            "    fig.legend(handles=[Patch(color='#D62728', label='A'), Patch(color='#D7302A', label='B')], loc='outside lower center')",
+    "pale": "ax.bar([0], [1], color='#F7F7F7')\n"
+            "    from matplotlib.patches import Patch\n"
+            "    fig.legend(handles=[Patch(color='#F7F7F7', label='A'), Patch(color='#0072B2', label='B')], loc='outside lower center')",
+    "tiny": "ax.plot([0, 1], [0, 1], color='#0072B2')\n    ax.text(0.5, 0.5, 'small', fontsize=2)",
+    "fine": "ax.plot([0, 1], [0, 1], color='#0072B2')",
+}
+
+
+def _bad_workspace(tmp_path, exceptions: str = "") -> object:
+    ws = tmp_path / "ws"
+    for topic, body in BAD_FIGURES.items():
+        f = ws / "projects" / "bad" / "figures"
+        f.mkdir(parents=True, exist_ok=True)
+        (f / f"bad-{topic}.yaml").write_text(BAD_SPEC.format(topic=topic), encoding="utf-8")
+        (f / f"bad-{topic}.py").write_text("import matplotlib.pyplot as plt\n\n\ndef build(data, spec):\n"
+                                           "    fig, ax = plt.subplots(figsize=(6.89, 1.6), layout='constrained')\n"
+                                           f"    {body}\n    return fig\n", encoding="utf-8")
+    env = {**__import__("os").environ, "LIENZO_WORKSPACE": str(ws)}
+    run = lambda *a: subprocess.run([sys.executable, "-B", "-m", "lienzo", *a], capture_output=True, text=True,  # noqa: E731
+                                    env=env, cwd=ws, encoding="utf-8")
+    run("pack", "new", "p", "--use")
+    if exceptions:
+        with (ws / "packs" / "p" / "pack.yaml").open("a", encoding="utf-8") as fh:
+            fh.write(exceptions)
+    return run
+
+
+def test_a_build_stops_on_a_required_check_and_a_pack_may_list_an_exception(tmp_path):
+    run = _bad_workspace(tmp_path)
+    r = run("build", "--work", "bad", "--out", str(tmp_path / "o"))
+    assert r.returncode == 1
+    for topic, check in (("reds", "normal vision"), ("pale", "contrast vs surface"), ("tiny", "under 6.0 pt")):
+        line = next(x for x in r.stderr.splitlines() if x.startswith(f"NOT BUILT bad-{topic}"))
+        assert check in line, line
+    assert (tmp_path / "o" / "bad" / "bad-fine.png").exists() and not (tmp_path / "o" / "bad" / "bad-reds.png").exists()
+    side = json.loads((tmp_path / "o" / "bad" / "bad-fine.json").read_text(encoding="utf-8"))
+    assert {c["check"] for c in side["checks"]} >= {"minimum type size", "contrast vs surface"}
+    run2 = _bad_workspace(tmp_path / "x", "check_exceptions:\n  bad-reds:\n    - {check: normal vision (all), value: dE}\n"
+                                          "    - {check: CVD separation (all), value: dE}\n"
+                                          "    - {check: greyscale neighbours, value: dL}\n")
+    r = run2("build", "bad-reds", "--work", "bad", "--out", str(tmp_path / "o2"))
+    assert r.returncode == 0, r.stderr
+
+
+def test_a_rebuild_never_prunes_its_page_and_still_refuses_comments_saved_in_it(tmp_path):
+    assert cli.main(["build", "--work", "demo"]) == 0
+    dest = tmp_path / "page"
+    page = static.build(dest, "demo")
+    static.build(dest, "demo")
+    assert page.exists() and page.name in static.written(dest, "static")
+    saved = '<script id="tg-comments" type="application/json">{"rounds": [{"round": "26_01_01a"}]}</script>'
+    page.write_text(page.read_text(encoding="utf-8").replace("</body>", saved + "</body>"), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="comments saved in the page"):
+        static.build(dest, "demo")
+    assert saved in page.read_text(encoding="utf-8")

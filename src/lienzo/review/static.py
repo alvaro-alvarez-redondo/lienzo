@@ -9,7 +9,8 @@
                                         never touches it
 
 Version ids (`r13`, a project's outside images, `compare-…`) stay what comments name; only the files are named by
-the scheme: lower case, `_` only, no dots or version numbers. A rebuild removes what an older layout left in `figures/`.
+the scheme: lower case, `_` only, no dots or version numbers. A rebuild removes only files its own previous run wrote
+(listed in `.lienzo-static.json`), never others.
 
 The page keeps drafts in the browser (localStorage) and in `comments/` through the File System Access API
 (Chrome, Edge). «Save» writes the round there as `submitted` and starts an empty round by the rule of
@@ -73,12 +74,34 @@ def file_name(vid: str, folder: str, work: str | None = None) -> str:
     return name
 
 
-def _prune(figures: Path, wanted: set[Path]) -> None:
-    """Remove images no longer in the manifest, then every folder left with nothing but Drive's leftovers."""
-    for p in [*figures.rglob("*.png"), *figures.rglob("example.js")]:
-        if p not in wanted:
+WRITTEN = ".lienzo-{what}.json"               # in DEST: the files the last run of the command wrote there
+
+
+def written(dest: Path, what: str) -> set[str]:
+    """The files (relative to `dest`) the last run of `what` (static, artifact) recorded writing there."""
+    p = dest / WRITTEN.format(what=what)
+    try:
+        return set(json.loads(p.read_text(encoding="utf-8")).get("files", []))
+    except (OSError, ValueError, AttributeError):
+        return set()
+
+
+def record_written(dest: Path, what: str, files: set[str]) -> None:
+    (dest / WRITTEN.format(what=what)).write_text(json.dumps({"files": sorted(files)}, indent=0), encoding="utf-8")
+
+
+def prune(dest: Path, what: str, wanted: set[str]) -> None:
+    """Remove the files the last run of `what` wrote that this run does not, never any other file; then every
+    folder of those files left with nothing but Drive's leftovers."""
+    folders = set()
+    for rel in written(dest, what) - wanted:
+        p = dest / rel
+        if p.is_file():
             p.unlink()
-    for d in sorted((d for d in figures.rglob("*") if d.is_dir()), key=lambda d: len(d.parts), reverse=True):
+            folders.add(p.parent)
+    for d in sorted(folders, key=lambda d: len(d.parts), reverse=True):
+        if not d.exists() or d == dest:
+            continue
         rest = list(d.iterdir())
         if all(f.is_file() and f.name.lower() in LEFTOVERS for f in rest):
             for f in rest + [d]:               # Windows marks desktop.ini, and its folder, read-only
@@ -190,7 +213,7 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
     from lienzo import projects
     work = projects.review_work(work)
     dest = Path(dest).resolve()
-    figures, comments = dest / "figures", dest / "comments"
+    comments = dest / "comments"
     page = dest / HTML_NAME.format(work=work)
     _no_embedded(page)
     public, images, scripts = payload(work, round_name or round_for(comments), out_root)
@@ -207,14 +230,15 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
         if not target.exists() or target.read_text(encoding="utf-8") != body:
             target.write_text(body, encoding="utf-8")
         wanted.add(target)
-    if figures.exists():                       # generated files only: old images and the folders they leave
-        _prune(figures, wanted)
+    rels = {str(p.relative_to(dest)).replace("\\", "/") for p in wanted} | {page.name}   # the page is never pruned
+    prune(dest, "static", rels)                # only what the last run wrote here: old images and their folders
     comments.mkdir(parents=True, exist_ok=True)
     html = embed(public)
     _no_embedded(page)                        # again: nothing was saved into the page while the images were copied
     tmp = page.with_suffix(".tmp")
     tmp.write_text(html, encoding="utf-8")
     tmp.replace(page)
+    record_written(dest, "static", rels)
     for old in projects.hook(work, "OLD_PAGE_NAMES", ()):   # the page's earlier names, removed by a rebuild
         (dest / old.format(work=work)).unlink(missing_ok=True)
     return page

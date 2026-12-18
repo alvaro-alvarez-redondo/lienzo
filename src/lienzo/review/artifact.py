@@ -96,9 +96,6 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
             rel = v["url"].removesuffix(".png") + ".webp"
             keep_rel[rel] = images[v["url"]]
             v["url"] = rel
-    if dest.exists():
-        for p in [*dest.rglob("*.webp"), *dest.rglob("example.js"), dest / "index.html"]:
-            p.unlink(missing_ok=True)
     files = {}
     for rel, src in keep_rel.items():
         files[rel] = webp(src)
@@ -107,10 +104,13 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
     html = static.embed(public)
     title = re.search(r"<title>.*?</title>", html).group(0)
     files["index.html"] = html.replace(title, title + "\n" + SEARCH, 1).encode("utf-8")
+    if dest.exists():                         # only what the last run wrote here, never other files
+        static.prune(dest, "artifact", set(files))
     for rel, body in files.items():
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
+    static.record_written(dest, "artifact", set(files))
     return {"page": dest / "index.html", "files": len(files), "bytes": sum(len(b) for b in files.values())}
 
 

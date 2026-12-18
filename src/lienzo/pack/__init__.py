@@ -78,3 +78,9 @@ def custom_palette():
 def custom_module():
     """The pack's Custom module (CUSTOM, ROLES, build, and its own rules such as harmony and changes), or None."""
     return optional("custom")
+
+
+def check_exceptions(figure_id: str) -> set[str]:
+    """The required checks the pack excepts for one figure (`check_exceptions` in pack.yaml: {figure id: [{check,
+    value, why}]}): each listed with the failing value, so the owner sees what is excused."""
+    return {e["check"] for e in (META.get("check_exceptions") or {}).get(figure_id, [])}

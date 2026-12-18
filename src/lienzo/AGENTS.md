@@ -22,10 +22,11 @@ folder with that file from the current one upwards.
 ## How to work
 - **Apply.** Draw with the active pack's profiles and palettes and follow its `rules.md`. Where the pack says
   nothing, use the core's house style; do not bring in a taste of your own or of another user.
-- **Check.** Every build runs the core's checks. Required for every pack: colour vision (colour-vision-deficiency and
-  normal-vision separations, greyscale neighbours), contrast against the surface, minimum type size at print size,
-  data integrity (pins, sums). Warnings only: lightness band and chroma floor. A failed required check stops the
-  figure; fix the cause, never the check.
+- **Check.** Every build runs the core's checks. Required for every pack: colour vision of the legend keys
+  (colour-vision-deficiency and normal-vision separations, greyscale neighbours), contrast of the keys against the
+  surface, minimum type size at print size, data integrity (pins, sums). Warnings only: lightness band and chroma
+  floor. A failed required check stops the figure; fix the cause, never the check. Only the owner may excuse one, per
+  figure, in the pack's `check_exceptions`.
 - **Record the revision.** After a reviewed change, `lienzo record --work <work> --why "<round or rule>"` records a
   revision for each figure whose image changed; run twice, it records nothing.
 - **Never fill data.** Draw values exactly as the pinned inputs hold them: no gap-filling, interpolation, modelling or
