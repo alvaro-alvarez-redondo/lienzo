@@ -20,7 +20,7 @@ from lienzo import export, inputs, registry
 
 def build(work: str, out_root: Path | None = None) -> Path:
     """Before/after sheet of the figures that redraw an existing one (`replaces`) and of any other figure a
-    column lists (e.g. the engine's images before a release change, T158); a new figure no column lists has no
+    column lists (e.g. the engine's images before a release change); a new figure no column lists has no
     «before» and goes to the contact sheet instead (`contact`)."""
     cols = inputs.local_paths().get("before_after", {}).get(work, {})
     listed = {i for paths in cols.values() for i in (paths or {})}
@@ -32,7 +32,7 @@ def build(work: str, out_root: Path | None = None) -> Path:
     for s in sorted(specs, key=lambda s: key[s.id]):
         cells = []
         for j, (label, paths) in enumerate(cols.items()):
-            src = inputs.thesis_path(paths[s.id]) if paths.get(s.id) else None
+            src = inputs.root_path(paths[s.id]) if paths.get(s.id) else None
             if src and src.exists():
                 dst = folder / f"before-{s.id}-{j}{src.suffix}"
                 shutil.copyfile(src, dst)
@@ -123,7 +123,7 @@ def contact(work: str, match: str = "proposal", name: str = "new_figures", out_r
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
 
-    def order(s):  # proposed placement first (S15: main text first), then the brainstorm number
+    def order(s):  # proposed placement first (main text first), then the brainstorm number
         pl = s.placement or "9"
         return (int(pl.split()[0]) if pl.split()[0].isdigit() else 9, s.id)
     specs = sorted([s for s in registry.all_specs(work) if (s.manuscript or "").startswith(match)], key=order)
@@ -136,10 +136,10 @@ def contact(work: str, match: str = "proposal", name: str = "new_figures", out_r
             img, cap = folder / f"{s.id}.png", folder / f"{s.id}.md"
             if not img.exists() or not cap.exists():
                 raise FileNotFoundError(f"{s.id} has not been built in {folder}")
-            text = s.pub_caption or cap.read_text(encoding="utf-8").split("\n\n")[1]  # publication caption (S10)
+            text = s.pub_caption or cap.read_text(encoding="utf-8").split("\n\n")[1]  # publication caption
             text = export.style_fill(" ".join(text.split()), None)
             fig = plt.figure(figsize=(8.27, 11.69))
-            label = (s.manuscript or "").replace("#", "no. ")  # «#» is lost in some renderers (S15)
+            label = (s.manuscript or "").replace("#", "no. ")  # «#» is lost in some renderers
             place = " ".join((s.placement or "").split()[1:])
             fig.text(0.06, 0.975, f"{k}/{len(specs)} · {label} · {place} · {s.id}", fontsize=8, color="#767676",
                      va="top")

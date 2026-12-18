@@ -1,10 +1,10 @@
-"""Engine release names (T164): calendar tags.
+"""Engine release names: calendar tags.
 
 The first release of a day is `YYYY.MM.DD`, later ones that day `YYYY.MM.DDa`, `YYYY.MM.DDb`, … (tag and display).
 `pyproject.toml` needs a PEP 440 version that sorts the same way (`2026.12.11a` would read as an alpha, before
 `2026.12.11`), so the letter becomes a fourth number there: `a` -> `.1`, `b` -> `.2`. PEP 440 also drops leading
-zeros (`2026.01.05` is `2026.1.5`). These two functions are the only place that knows the mapping. Tags `v0.1.0` to
-`v0.22.0` stay as history and are shown as they are.
+zeros (`2026.01.05` is `2026.1.5`). These two functions are the only place that knows the mapping. Tags ` ` to
+` ` stay as history and are shown as they are.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def next_tag(day: date, existing: list[str]) -> str:
 
 def current() -> str:
     """The release shown with each build and revision: the workspace's own version (`[project] version` of its
-    `pyproject.toml`, T228: a user's space released on its own calendar) when it has one, else lienzo's
+    `pyproject.toml`, a user's space released on its own calendar) when it has one, else lienzo's
     (`__version__`)."""
     import tomllib
 

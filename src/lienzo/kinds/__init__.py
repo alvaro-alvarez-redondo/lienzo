@@ -9,16 +9,16 @@ specific to one figure, and no primitive fills, interpolates or smooths values. 
 - choropleth:   choropleth_categorical, a categorical map with a «No data» class and optional context land
 - composition:  stacked_composition, stacked bars of a category's share or amount over x
 - distribution: ridgeline (one profile per row), strip_median (jittered dots with a median bar)
-- axes:         year_axis, log_axis, hide, hgrid; the set's time_axis / compress / rule_1961, decade_axis
+- axes:         year_axis, log_axis, hide, hgrid; the set's time_axis / compress / rule_at_split, decade_axis
 - flow:         sankey (counts in columns, conservation checked at every node; capped nodes drawn not to scale)
 - ledger:       ledger with Stage, Part (a drill-down ledger of counts; parts checked to add up)
 - diagram:      diagram with Box, Arrow, Group (schematics laid out in millimetres: data models, file layouts)
-- legend:       bottom_legend (D159: one row of keys below the figure or a panel), square / line / mark keys
+- legend:       bottom_legend (one row of keys below the figure or a panel), square / line / mark keys
 """
 
 from lienzo.kinds.choropleth import choropleth_categorical
 from lienzo.kinds.composition import stacked_composition
-from lienzo.kinds.axes import (compress, decade_axis, hgrid, hide, log_axis, rule_1961, time_axis,
+from lienzo.kinds.axes import (compress, decade_axis, hgrid, hide, log_axis, rule_at_split, time_axis,
                                         year_axis)
 from lienzo.kinds.diagram import Arrow, Box, Group, diagram
 from lienzo.kinds.distribution import ridgeline, strip_median
@@ -32,5 +32,5 @@ from lienzo.kinds.series import aggregate_series, member_series, small_multiples
 __all__ = ["Arrow", "Box", "Group", "Node", "add_legend", "aggregate_series", "bottom_legend", "choropleth_categorical",
            "class_matrix", "compress", "decade_axis", "diagram", "direct_labels", "draft_mark", "footnote", "hgrid",
            "hide", "legend_handles", "log_axis", "member_series", "panel_letter", "panel_letter_outer", "panel_title",
-           "ridgeline", "rule_1961", "sankey", "small_multiples", "spread", "stacked_composition", "stamp_mark",
+           "ridgeline", "rule_at_split", "sankey", "small_multiples", "spread", "stacked_composition", "stamp_mark",
            "strip_median", "synthetic_mark", "time_axis", "value_matrix", "year_axis"]

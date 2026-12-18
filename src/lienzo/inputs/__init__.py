@@ -1,4 +1,4 @@
-"""Pinned inputs: every data file is named in a project's inputs.yaml (projects/<work>/inputs.yaml, T226) with its
+"""Pinned inputs: every data file is named in a project's inputs.yaml (projects/<work>/inputs.yaml) with its
 SHA-256 and checked on load. Pin names are one namespace across the projects.
 
 Data are used exactly as in the sources: this module reads, it never fills, interpolates or corrects.
@@ -44,8 +44,8 @@ def manifest() -> dict:
 
 
 def data_label(release: str | None = None, work: str | None = None) -> str | None:
-    """The short label of a project's data release (T164), shown with each revision of a figure that reads it: the
-    project's `data_label(release)` hook names it (T228; none: the release id as it is). Without a release, the label
+    """The short label of a project's data release, shown with each revision of a figure that reads it: the
+    project's `data_label(release)` hook names it (none: the release id as it is). Without a release, the label
     of the release pinned now (`data: label` in a project's inputs.yaml), or None."""
     from lienzo import projects
     if release is None:
@@ -55,7 +55,7 @@ def data_label(release: str | None = None, work: str | None = None) -> str | Non
 
 
 def uses_release(spec) -> bool:
-    """A figure reads its project's data release (the project's `uses_release` hook, T226; none: False)."""
+    """A figure reads its project's data release (the project's `uses_release` hook, none: False)."""
     from lienzo import projects
     return bool(projects.hook(spec.work, "uses_release", lambda s: False)(spec))
 
@@ -65,12 +65,18 @@ def local_paths() -> dict:
     return _yaml(p) if p.exists() else {}
 
 
-def thesis_path(raw: str | Path) -> Path:
-    """A machine path from config/paths.local.yaml: absolute as given, relative read from the thesis root."""
+def root() -> Path:
+    """The folder relative paths are read from (inputs, outputs, stable images, comments): `root` in
+    config/paths.local.yaml, relative to the workspace; by default the workspace itself, so nothing is written
+    outside it unless the user says so."""
+    return (REPO_ROOT / local_paths().get("root", ".")).resolve()
+
+
+def root_path(raw: str | Path) -> Path:
+    """A path from the configuration: absolute as given, relative read from `root `."""
     p = Path(raw)
-    if p.is_absolute():
-        return p
-    return (REPO_ROOT / local_paths().get("thesis_root", "../..") / p).resolve()
+    return p if p.is_absolute() else (root() / p).resolve()
+
 
 
 def sha256(path: Path) -> str:
@@ -93,7 +99,7 @@ class Status:
 
 def status(name: str, *, hash_file: bool = True) -> Status:
     """Resolve a pinned input without reading its data. With hash_file=False a present file is reported ok
-    unchecked (cheap test for availability); load() always checks the hash."""
+    unchecked (cheap test for availability); load always checks the hash."""
     pins = manifest()
     if name not in pins:
         return Status(name, "unknown", "not in any project's inputs.yaml")
@@ -103,7 +109,7 @@ def status(name: str, *, hash_file: bool = True) -> Status:
     raw = local_paths().get("inputs", {}).get(name)
     if not raw:
         return Status(name, "missing", "no path in config/paths.local.yaml")
-    path = thesis_path(raw)  # a relative path is a file versioned in the thesis
+    path = root_path(raw)  # a relative path is read from the root (e.g. a file versioned beside the workspace)
     if not path.exists():
         return Status(name, "missing", f"{path} not found", path)
     if not hash_file:

@@ -1,8 +1,8 @@
-"""Custom (T207, T226): a user's own combination of palettes, one palette per colour role. `compose` builds it from the
+"""Custom: a user's own combination of palettes, one palette per colour role. `compose` builds it from the
 pack's choice: each role's palette from the palette the pack chose (through the pack's `palette(key, role)`), then the
 pack's own colour changes, each with its old colour and why.
 
-A role with no palette chosen is drawn in greyscale, `grey` (D202): the neutral start of a new pack, so nothing of
+A role with no palette chosen is drawn in greyscale, `grey` : the neutral start of a new pack, so nothing of
 anyone's style is taken by default. The greys keep the role's number of colours: categorical roles evenly spaced in
 lightness (OKLab L 0.30-0.80, dark to light), ramps from near-white to dark, an accent dark.
 """
@@ -14,7 +14,7 @@ from collections.abc import Callable
 CATEGORICAL, RAMP, ACCENT = "categorical", "ramp", "accent"
 GREY = "grey"
 GREY_NAME = "Greyscale"
-GREY_SUBJECT = "Greyscale: no palette chosen for this role (D202)"
+GREY_SUBJECT = "Greyscale: no palette chosen for this role"
 _CATEGORICAL_L = (0.30, 0.80)
 _RAMP_L = (0.97, 0.32)
 _ACCENT_L = 0.25
@@ -74,7 +74,7 @@ def compose(roles: dict[str, tuple[int, str]], choice: dict[str, str],
     return out
 
 
-# ---- A blank pack's Custom (T227, D202): roles of its own, palettes only from lienzo's public library ----
+# ---- A blank pack's Custom: roles of its own, palettes only from lienzo's public library ----
 
 # The colour roles `lienzo pack new` writes into a new pack's custom.py (its owner may change them): {role: (n, kind)}.
 # Categories take 7, so Okabe-Ito (the house categorical palette) fits as published.
@@ -153,6 +153,6 @@ class Combination:
 def blank(roles: dict[str, tuple[int, str]], choice: dict[str, str], changes: dict | None = None,
           character: str = "Each palette taken from lienzo's public library; a role with none chosen in greyscale"
           ) -> Combination:
-    """A blank pack's Custom: `choice` {role: published palette name}; a role left out is greyscale (D202)."""
+    """A blank pack's Custom: `choice` {role: published palette name}; a role left out is greyscale."""
     palette, name = library_palette(roles)
     return Combination(compose(roles, choice, palette, name, changes), character)

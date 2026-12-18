@@ -1,6 +1,6 @@
 """Cartography: base map, projection, regions and historical entities.
 
-- The base map is the pinned input `basemap_admin0` (Natural Earth admin-0, any scale); `admin0()` normalises
+- The base map is the pinned input `basemap_admin0` (Natural Earth admin-0, any scale); `admin0 ` normalises
   its columns so a 1:110m or 1:50m file gives the same frame (iso3, name, continent, geometry).
 - Regions are defined in config/regions.csv (iso3, name, region, note), one place to change them.
 - config/historical_entities.csv places a historical entity on its present-day countries; config/polities.csv

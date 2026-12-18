@@ -1,4 +1,4 @@
-"""lienzo's public palette library (T226, D202): basic palettes only, each from one published source and as its authors
+"""lienzo's public palette library: basic palettes only, each from one published source and as its authors
 publish it (`PUBLISHED`), with the publications they come from (`SOURCES`: citation, address, licence) and, for the
 palettes taken from photographs of named natural subjects, that subject (`SUBJECTS`). Open to any user. Okabe-Ito is
 also the house categorical palette (`style.CATEGORICAL`).
@@ -27,14 +27,14 @@ SOURCES = {
                 "https://www.fabiocrameri.ch/colourmaps/", "MIT"),
     "cividis": ("Nuñez, Anderton & Renslow (2018), PLOS ONE 13: e0199239 (Matplotlib's cividis)",
                 "https://doi.org/10.1371/journal.pone.0199239", "Matplotlib licence (PSF-based)"),
-    # T196 («Nature»): R packages of palettes taken from named natural subjects, read as text from their sources
+    # («Nature»): R packages of palettes taken from named natural subjects, read as text from their sources
     "feathers": ("Balasubramaniam, feathers: R palettes from Australian birds, 0.0.0.9000 (R/feathers.R)",
                  "https://github.com/shandiya/feathers", "MIT"),
     "fishualize": ("Schiettekatte, Brandl & Casey, fishualize 0.2.3: colour palettes from fish species "
                    "(data/fishcolors.csv)", "https://github.com/nschiett/fishualize", "GPL-2"),
     "PNWColors": ("Lawlor, PNWColors 0.1.0: palettes from photographs of the Pacific Northwest (R/PNWColors.R)",
                   "https://github.com/jakelawlor/PNWColors", "CC0"),
-    # T199: more palettes from named natural subjects
+    # more palettes from named natural subjects
     "NatParksPalettes": ("Blake, NatParksPalettes 0.2.0: palettes from photographs of national parks "
                          "(R/NatParksPalettes.R)", "https://github.com/kevinsblake/NatParksPalettes", "MIT"),
     "Manu": ("Thomson, Manu 0.0.2: palettes from photographs of New Zealand birds (R/manu.R)",
@@ -91,7 +91,7 @@ PUBLISHED = {   # name -> (source key, colours)
     "CARTO BrwnYl": ("CARTO", ["#EDE5CF", "#E0C2A2", "#D39C83", "#C1766F", "#A65461", "#813753", "#541F3F"]),
     "Crameri bamako": ("Crameri", ["#FFE5AD", "#D2B84D", "#988D03", "#637A0A", "#365E26", "#16493A", "#003B47"]),
     "Crameri lajolla": ("Crameri", ["#FFFECB", "#F3CA5F", "#E79452", "#D9604E", "#8F403D", "#452918", "#191900"]),
-    # T196: palettes named after one natural subject, in their package's order (the two PNWColors ramps reversed,
+    # palettes named after one natural subject, in their package's order (the two PNWColors ramps reversed,
     # light to dark, as every ramp here)
     "feathers rose-crowned fruit-dove": ("feathers", ["#BD338F", "#EB8252", "#F5DC83", "#CDD4DC", "#8098A2",
                                                       "#8FA33F", "#5F7929", "#014820"]),
@@ -102,7 +102,7 @@ PUBLISHED = {   # name -> (source key, colours)
     "PNWColors Lake": ("PNWColors", ["#EEF3FF", "#CDE5F9", "#85B6CE", "#64A8A8", "#4A9152", "#45681E", "#54450F",
                                      "#362904"]),
     "PNWColors Mushroom": ("PNWColors", ["#FFFBDA", "#FBCC74", "#E69C4C", "#BA783E", "#865A3C", "#4F412B"]),
-    # T199: more published palettes from named natural subjects, as their packages publish them
+    # more published palettes from named natural subjects, as their packages publish them
     "NatParksPalettes KingsCanyon": ("NatParksPalettes", ["#613921", "#A77652", "#F2C27B", "#AAC9ED", "#44637D",
                                                           "#8E949F"]),
     "NatParksPalettes WindCave": ("NatParksPalettes", ["#2F100E", "#6C3322", "#B07159", "#C9A197", "#E0CDCD"]),
@@ -137,7 +137,7 @@ PUBLISHED = {   # name -> (source key, colours)
 }
 
 
-# The sequential palettes of the library, light to dark (T227: the ones a ramp role may take, `style.custom`)
+# The sequential palettes of the library, light to dark (the ones a ramp role may take, `style.custom`)
 SEQUENTIAL = ("Tol iridescent", "Tol YlOrBr", "cividis", "ColorBrewer Blues", "ColorBrewer OrRd", "CARTO Mint",
               "CARTO Peach", "CARTO Teal", "CARTO BrwnYl", "Crameri bamako", "Crameri lajolla", "PNWColors Lake",
               "PNWColors Mushroom")
@@ -148,10 +148,10 @@ def origin(colour: str) -> list[str]:
     return [n for n, (_, cols) in PUBLISHED.items() if colour.upper() in cols]
 
 
-# Palette packages taken from photographs of named natural subjects (T196, T199)
+# Palette packages taken from photographs of named natural subjects
 NATURE_PACKAGES = ("NatParksPalettes", "PNWColors", "feathers", "Manu", "fishualize", "ochRe")
 
-# The natural subject of each published natural palette (T199)
+# The natural subject of each published natural palette
 SUBJECTS = {
     "NatParksPalettes KingsCanyon": "Kings Canyon National Park, California",
     "NatParksPalettes WindCave": "Wind Cave National Park, South Dakota",

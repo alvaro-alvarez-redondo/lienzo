@@ -1,7 +1,7 @@
-"""Stable image paths with the engine's latest version of chosen figures (T130, D170).
+"""Stable image paths with the engine's latest version of chosen figures.
 
-config/latest.yaml names, per work, a folder of the thesis and the file name of each numbered figure; the project
-says which figures are numbered (its `stable` hook, T226: («», N) for a main figure, («S», N) for a supplement's,
+config/latest.yaml names, per work, a folder (relative to the root) and the file name of each numbered figure; the project
+says which figures are numbered (its `stable` hook, («», N) for a main figure, («S», N) for a supplement's,
 named by `name` and `supplement_name`). «Latest» is the image of the most recent successful real build of the figure: a
 build into the spec's own destination, on real inputs only (no synthetic pin), with the default switches. A build
 that fails writes nothing, so the stable image keeps the last good build; a test build (`--out`), a variant
@@ -27,8 +27,8 @@ def target(spec) -> Path | None:
     m = projects.hook(spec.work, "stable", lambda s: None)(spec)
     if not conf or not m:
         return None
-    name = conf["supplement_name"] if m[0] else conf["name"]  # a supplement figure (T173)
-    return inputs.thesis_path(conf["folder"]) / name.format(n=m[1])
+    name = conf["supplement_name"] if m[0] else conf["name"]  # a supplement figure
+    return inputs.root_path(conf["folder"]) / name.format(n=m[1])
 
 
 def refresh(spec, written: list[Path], fingerprints: dict[str, str], out_root: Path | None = None) -> Path | None:

@@ -38,7 +38,7 @@ def _reserve(fig: plt.Figure, *, top_mm: float | None = None, bottom_mm: float |
 
 def draft_mark(fig: plt.Figure, text: str = "INTERNAL DRAFT - not for circulation") -> None:
     """Stamp internal drafts (e.g. figures from a coauthor's unpublished layers) in a band above the plot. Not on a
-    bold figure (T146, G2): its top rule is the image's top edge; the caption says it is a draft."""
+    bold figure: its top rule is the image's top edge; the caption says it is a draft."""
     if signature.bold():
         return
     _reserve(fig, top_mm=4)
@@ -58,9 +58,9 @@ def add_legend(target, handles: list[Patch], title: str | None = None, **kw):
     """Frameless legend with a bold, left-aligned title. `target` is an Axes or a Figure."""
     kw.setdefault("frameon", False)
     if not kw["frameon"]:
-        kw.setdefault("borderpad", 0.0)  # no frame, no padding inside it: margins fit the content (D172)
+        kw.setdefault("borderpad", 0.0)  # no frame, no padding inside it: margins fit the content
     from lienzo.kinds.legend import KEY_EM, _Square
-    kw.setdefault("handlelength", KEY_EM)  # T168: the one key width, a square's
+    kw.setdefault("handlelength", KEY_EM)  # the one key width, a square's
     kw.setdefault("handleheight", KEY_EM)
     kw.setdefault("handler_map", {Patch: _Square()})
     leg = target.legend(handles=handles, title=title, **kw)
@@ -96,10 +96,10 @@ def panel_letter(ax: plt.Axes, letter: str, title: str | None = None, *, size: f
     (left-aligned) panel title, which may be absent. `size` defaults to the title size + 1 pt."""
     if title is not None:
         ax.set_title(title, loc="left")
-    if signature.on() and not signature.bold():  # S2 (bold heads the figure with its masthead instead)
+    if signature.on() and not signature.bold():  # (bold heads the figure with its masthead instead)
         signature.head_rule(ax)
     fs = size or plt.rcParams["axes.titlesize"] + 1
-    if signature.bold():  # B3: the bare letter as a chip
+    if signature.bold():  # the bare letter as a chip
         signature.chip(ax, style.panel_label(letter).strip("()"), fs, offset_pt + 1.5)
         return
     ax.annotate(style.panel_label(letter), xy=(0, 1), xycoords="axes fraction",
@@ -171,7 +171,7 @@ def panel_letter_outer(ax: plt.Axes, letter: str, title: str | None = None, *, s
     pad = plt.rcParams["axes.titlepad"]
     lab = style.panel_label(letter)
     x0 = -w_pt
-    if signature.bold():  # B3: the bare letter as a chip, its box (pad 0.22 em) inside the labels' column
+    if signature.bold():  # the bare letter as a chip, its box (pad 0.22 em) inside the labels' column
         x0 += 0.22 * fs
         t = signature.chip(ax, lab.strip("()"), fs, -x0, ha="left")
     else:

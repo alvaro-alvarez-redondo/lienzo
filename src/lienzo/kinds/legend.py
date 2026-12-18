@@ -1,4 +1,4 @@
-"""One legend convention (D159): every key sits in a row below the figure (or below one panel), centred, with
+"""One legend convention: every key sits in a row below the figure (or below one panel), centred, with
 coloured squares for categories, short line samples for lines and single marks for marks. No legend inside a
 plot area. Reading order is row by row, left to right, whatever the number of rows."""
 
@@ -14,7 +14,7 @@ from matplotlib.patches import Patch, Rectangle
 
 
 class _Square(HandlerPatch):
-    """A patch handle as a square filling the handle box (T168: every key is a square's width). An outline is drawn
+    """A patch handle as a square filling the handle box (every key is a square's width). An outline is drawn
     inside the square, so an outlined key («No data») is no wider than a plain one; no pixel snapping, so every
     square has the same width whatever its column."""
 
@@ -89,7 +89,7 @@ def _draw(target, handles, ncol, kw):
     for h in handles:
         if getattr(h, "_tg_mark", False):
             hmap[h] = _Mark()
-    if isinstance(target, plt.Figure):  # the figure's bottom legend, which G8 places (spacing.fit_legend)
+    if isinstance(target, plt.Figure):  # the figure's bottom legend, which places (spacing.fit_legend)
         leg = target.legend(handles=ordered, loc="outside lower center", ncol=ncol, handler_map=hmap, **kw)
         leg._tg_bottom = True
         return leg
@@ -99,8 +99,8 @@ def _draw(target, handles, ncol, kw):
 
 def side_legend(fig, handles: Sequence, xy: tuple[float, float], *, fontsize: float | None = None, **kw):
     """A figure legend of one column whose upper-left corner sits at `xy` (figure fraction), beside a panel rather
-    than under the figure (T173: a map's key in its blank margin; panel C's key beside panel C). The house keys,
-    not the figure's bottom legend: G8 does not move it."""
+    than under the figure (a map's key in its blank margin; panel C's key beside panel C). The house keys,
+    not the figure's bottom legend: does not move it."""
     from lienzo import style as house
     style = {**KW, "fontsize": fontsize or plt.rcParams["legend.fontsize"], **kw}
     hmap = {Patch: _Square(), Line2D: _Line()}
@@ -123,26 +123,25 @@ def _sections(groups: list[list], ncol: int) -> list:
     return out
 
 
-# The legend's spacing (one set for every figure); bottom_legend's own keyword arguments override it. T168 (round
-# 26_12_11a): every key, square, line sample or mark, takes the same box, a square KEY_EM wide and high, in every
+# The legend's spacing (one set for every figure); bottom_legend's own keyword arguments override it. Every key, square, line sample or mark, takes the same box, a square KEY_EM wide and high, in every
 # figure, so the labels of a column start at one distance from their keys.
 KEY_EM = 0.8
 KW = dict(frameon=False, handlelength=KEY_EM, handleheight=KEY_EM, handletextpad=0.6, columnspacing=1.3,
-          borderaxespad=0.3, borderpad=0.0, labelspacing=0.35)  # no frame: no padding inside it either (D172)
+          borderaxespad=0.3, borderpad=0.0, labelspacing=0.35)  # no frame: no padding inside it either
 
 
 def bottom_legend(target, handles: Sequence, *, ncol: int | None = None, fontsize: float | None = None,
                   width_frac: float = 0.98, **kw):
     """The one legend of a figure (target = Figure), or of one panel (target = Axes, placed just below it): a
-    centred row of keys. With ncol None the keys go in as few rows as fit the width (T146, G3: the legend takes the
-    least height possible; no column cap), balanced across rows, and
+    centred row of keys. With ncol None the keys go in as few rows as fit the width (the legend takes the
+    least height possible, no column cap), balanced across rows, and
     read row by row. `handles` may be a list of sections (lists of keys): each section then starts a new row
     and columns align across sections. Returns the legend."""
     style = {**KW, "fontsize": fontsize or plt.rcParams["legend.fontsize"], **kw}
     if handles and isinstance(handles[0], (list, tuple)):
         groups = [list(g) for g in handles]
         fig = target if isinstance(target, plt.Figure) else target.figure
-        if ncol is None:  # the widest grid that fits (T146, G3: no cap), then the narrowest with as few rows
+        if ncol is None:  # the widest grid that fits (no cap), then the narrowest with as few rows
             r = fig.canvas.get_renderer()
             limit = fig.bbox.width * width_frac
             for k in range(max(len(g) for g in groups), 0, -1):
@@ -162,7 +161,7 @@ def bottom_legend(target, handles: Sequence, *, ncol: int | None = None, fontsiz
     limit = fig.bbox.width * width_frac if isinstance(target, plt.Figure) else max(
         target.get_window_extent(renderer).width, fig.bbox.width * 0.5)
     n = len(handles)
-    for k in range(n, 0, -1):  # T146, G3: the fewest rows that fit the width (no column cap), every figure
+    for k in range(n, 0, -1):  # the fewest rows that fit the width (no column cap), every figure
         leg = _draw(target, handles, k, dict(style))
         w = leg.get_window_extent(renderer).width
         leg.remove()

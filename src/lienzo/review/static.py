@@ -1,28 +1,26 @@
-"""The review page as a folder that opens with a double click (T113): no server, no command for the reviewer.
+"""The review page as a folder that opens with a double click: no server, no command for the reviewer.
 
-    <dest>/<work>-figure_review.html    the page (T183), with the manifest embedded as
+    <dest>/<work>-figure_review.html    the page, with the manifest embedded as
                                         JSON (relative image paths); a rebuild removes the page's earlier names
-    <dest>/figures/<figure>/<name>.png  copies of every image of the manifest, one folder per figure (T166):
+    <dest>/figures/<figure>/<name>.png  copies of every image of the manifest, one folder per figure:
                                         <figure> is the figure id without the work prefix; <name> is `file_name`
-                                        (a colour proposal's images among them, T187: compare_variant_palette_<key>)
+                                        (a colour proposal's images among them, compare_variant_palette_<key>)
     <dest>/comments/                    the reviewers' JSON files (and the proposal tab's `palettes-*.json`); a rebuild
                                         never touches it
 
 Version ids (`r13`, a project's outside images, `compare-…`) stay what comments name; only the files are named by
-T166's scheme: lower case, `_` only, no dots or version numbers. A rebuild removes what an older layout left in `figures/`.
+the scheme: lower case, `_` only, no dots or version numbers. A rebuild removes what an older layout left in `figures/`.
 
 The page keeps drafts in the browser (localStorage) and in `comments/` through the File System Access API
 (Chrome, Edge). «Save» writes the round there as `submitted` and starts an empty round by the rule of
 `round_for`; without that API it downloads the file instead.
-Round files since T188 carry `format: 2` and `proposal_comments` (comments on a colour proposal, on each of its
+Round files carry `format: 2` and `proposal_comments` (comments on a colour proposal, on each of its
 palettes and on each colour, by position and hex); files without `format` load as they are and are never rewritten.
-The page and its comment model are described in docs/review_page_design-26_12_15a-en.md.
-T197 (D197, which supersedes T194's comments saved inside the page): «Save» downloads the round as a file through
-the browser; `data` files it in `comments/`. A page that still holds saved comments (the `tg-comments` block of T194)
-is not overwritten: they are filed first.
-T195: `figures/<figure>/example.js` holds the figure's engine SVG with its colours named by role (`review.examples`),
+«Save» downloads the round as a file through the browser; the reviewer's session files it in `comments/`. A page
+that still holds comments saved inside it (an older `tg-comments` block) is not overwritten: they are filed first.
+`figures/<figure>/example.js` holds the figure's engine SVG with its colours named by role (`review.examples`),
 which the colour-proposal view redraws beside each palette with that proposal and the reviewer's proposed colours.
-T207: the manifest's `examples` list every main figure by the palette rows it paints (`rows`, `live`); `example.js` is
+The manifest's `examples` list every main figure by the palette rows it paints (`rows`, `live`); `example.js` is
 written only for a figure the page can redraw, and the page shows the engine's build with the proposal for the rest.
 """
 
@@ -41,8 +39,8 @@ from lienzo.review import palettes
 
 PAGE = Path(__file__).with_name("page.html")
 SLOT = '<script id="tg-data" type="application/json">null</script>'
-EMBEDDED = re.compile(r'<script id="tg-comments" type="application/json">(.*?)</script>', re.S)   # T194, retired
-HTML_NAME = "{work}-figure_review.html"     # T183 (2026-12-14: a serious name, in English)
+EMBEDDED = re.compile(r'<script id="tg-comments" type="application/json">(.*?)</script>', re.S)   # , retired
+HTML_NAME = "{work}-figure_review.html"     # (2026-12-14: a serious name, in English)
 NAME = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
 LEFTOVERS = {"desktop.ini"}                    # what Drive writes into a folder; removed with an emptied folder
 
@@ -53,8 +51,8 @@ def folder_name(fid: str, work: str) -> str:
 
 
 def file_name(vid: str, folder: str, work: str | None = None) -> str:
-    """A version's image name, without `.png` (T166): `r3` -> `r03`; an outside image of the project, as its
-    `version_file_name` hook says (T227); `compare-<figure>-<what>` and `compare-variant_<tag>` -> `compare_<what>`,
+    """A version's image name, without `.png` : `r3` -> `r03`; an outside image of the project, as its
+    `version_file_name` hook says; `compare-<figure>-<what>` and `compare-variant_<tag>` -> `compare_<what>`,
     `compare_variant_<tag>`, version numbers dropped (`sankey_v0_5_0` -> `sankey`); `current` (a build not recorded)
     as is."""
     from lienzo import projects
@@ -98,7 +96,7 @@ def _status(p: Path) -> str:
 
 
 def _no_embedded(page: Path) -> None:
-    """Refuse to rebuild over comments saved inside the page (T194's block, retired by T197): file them first."""
+    """Refuse to rebuild over comments saved inside the page (the block, retired): file them first."""
     m = EMBEDDED.search(page.read_text(encoding="utf-8")) if page.exists() else None
     if m and m.group(1).strip() not in ("", "null"):
         data = json.loads(m.group(1).replace("<\\/", "</"))
@@ -109,7 +107,7 @@ def _no_embedded(page: Path) -> None:
 def round_for(comments: Path, today: date | None = None) -> str:
     """The round to build. A round stays open until a reviewer saves it («Save»): the latest round with a
     comment file not `submitted` is reused, so a rebuild never hides comments already saved, unless a later
-    round was submitted (the reviewer moved on; T167). Otherwise a new round of today: yy_mm_dd plus the next
+    round was submitted (the reviewer moved on). Otherwise a new round of today: yy_mm_dd plus the next
     free letter, never before a round already submitted today."""
     files = sorted(comments.glob("feedback-*-*.json")) if comments.exists() else []
     rounds = {p: p.name.split("-")[1] for p in files if review.ROUND.match(p.name.split("-")[1])}
@@ -135,7 +133,7 @@ def _write(target: Path, data: bytes) -> None:
 
 def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[dict, dict[str, Path], dict[str, str]]:
     """What the page embeds and the files it names: (data, images {relative path: source PNG}, scripts {relative
-    path: body}). Shared by this folder and by the private artifact (`review.artifact`, T221)."""
+    path: body}). Shared by this folder and by the private artifact (`review.artifact`)."""
     if not review.ROUND.match(round_name):
         raise ValueError("round must be yy_mm_dd plus a letter, e.g. 26_12_06a")
     man = review.manifest(work, out_root)
@@ -155,21 +153,21 @@ def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[d
                        **({"title": v["title"]} if v.get("title") else {})})
         public["figures"].append({**{x: f[x] for x in ("id", "title", "label", "kind", "short", "newest", "pub_caption")},
                                   "versions": vs})
-    public["proposals"] = palettes.payload()   # T187: the colour proposals, their figures among the versions
+    public["proposals"] = palettes.payload()   # the colour proposals, their figures among the versions
     public["proposal_sources"] = palettes.sources()
-    public["custom_options"] = palettes.custom_options()   # T208: Custom's own palettes (Regions, Highlights)
-    public["custom"] = palettes.custom_payload()           # T224: Custom, the default: its checks and changes
-    public["grey"] = palettes.grey()                       # T226 (D202): a Custom role with no palette chosen
+    public["custom_options"] = palettes.custom_options()   # Custom's own palettes (Regions, Highlights)
+    public["custom"] = palettes.custom_payload()           # Custom, the default: its checks and changes
+    public["grey"] = palettes.grey()                       #  : a Custom role with no palette chosen
     public["amount_l"] = list(palettes.amount_l())
-    public["wada"] = palettes.wada()           # T195: the colour editor's nearest named colours
-    public["paint"] = palettes.paint()         # T228: the pack's map from a figure's colour roles to palette rows
+    public["wada"] = palettes.wada()           # the colour editor's nearest named colours
+    public["paint"] = palettes.paint()         # the pack's map from a figure's colour roles to palette rows
     if palettes.proposal_about():
         public["proposal_about"] = palettes.proposal_about()
-    public["examples"] = {}                    # T195: each figure's role-tagged SVG, the live example of a palette
-    ex_mod = pack.optional("examples")         # T228: the pack's module that tags them, if it has one
+    public["examples"] = {}                    # each figure's role-tagged SVG, the live example of a palette
+    ex_mod = pack.optional("examples")         # the pack's module that tags them, if it has one
     built = ex_mod.build(out_root or REPO_ROOT / "out", work, [f["id"] for f in man["figures"]]) if ex_mod else {}
     for fid, ex in built.items():
-        public["examples"][fid] = {"rows": ex["rows"], "live": ex["live"]}   # T207: every figure, by the rows it paints
+        public["examples"][fid] = {"rows": ex["rows"], "live": ex["live"]}   # every figure, by the rows it paints
         if ex["svg"] is None:
             continue
         rel = f"figures/{folder_name(fid, work)}/example.js"
@@ -217,6 +215,6 @@ def build(dest: Path, work: str | None = None, round_name: str | None = None, ou
     tmp = page.with_suffix(".tmp")
     tmp.write_text(html, encoding="utf-8")
     tmp.replace(page)
-    for old in projects.hook(work, "OLD_PAGE_NAMES", ()):   # the page's earlier names, removed by a rebuild (T228)
+    for old in projects.hook(work, "OLD_PAGE_NAMES", ()):   # the page's earlier names, removed by a rebuild
         (dest / old.format(work=work)).unlink(missing_ok=True)
     return page

@@ -1,7 +1,7 @@
 """lienzo: Layered, Iterative ENgine, from Zero to Output. Charts, maps, scientific figures, diagrams and illustrations,
-with review rounds; a style pack (`lienzo.pack`) and projects (`lienzo.projects`) beside the core (T226, D202).
+with review rounds; a style pack (`lienzo.pack`) and projects (`lienzo.projects`) beside the core.
 
-The workspace (T227, T228): the folder that holds `config/`, `packs/`, `projects/`, `out/` and `review/`. It is the
+The workspace: the folder that holds `config/`, `packs/`, `projects/`, `out/` and `review/`. It is the
 folder the environment variable `LIENZO_WORKSPACE` names; else the nearest folder, from the current one upwards, with
 a `config/workspace.yaml` (as git finds a repository); else the current folder. `REPO_ROOT` is that folder (the name
 is kept for the code that reads it)."""
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 CORE = Path(__file__).resolve().parent
 
 

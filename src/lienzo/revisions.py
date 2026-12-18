@@ -1,6 +1,6 @@
-"""Figure revisions (T164): `r1`, `r2`, … per figure id, a new one only when the figure's image changes.
+"""Figure revisions: `r1`, `r2`, … per figure id, a new one only when the figure's image changes.
 
-A change is a change of the decoded pixels (T122; the bytes when an image cannot be decoded), measured against the
+A change is a change of the decoded pixels (the bytes when an image cannot be decoded), measured against the
 figure's latest revision, so two builds with no image change never move the counter. `tg record --why TEXT` is the
 release step: it compares each figure's current build (`out/<work>/<id>.png`, a real build: real inputs, default
 switches) with its latest revision and records the ones that changed.
@@ -12,7 +12,7 @@ switches) with its latest revision and records the ones that changed.
     out/revisions/<id>/r<N>.png     the revision's image (not in git, like every output)
 
 A reviewer sees `r7 · 11 dic · datos 06-12`, with the engine tag and the why on hover (`label`, `hover`).
-Revisions before T164 were numbered once from the kept review images `out/review/<tag>/` (`from_tags`).
+Revisions were numbered once from the kept review images `out/review/<tag>/` (`from_tags`).
 """
 
 from __future__ import annotations
@@ -29,11 +29,20 @@ from lienzo import REPO_ROOT, export, inputs, registry, versions
 
 REGISTRY = REPO_ROOT / "config" / "revisions.yaml"
 STORE = REPO_ROOT / "out" / "revisions"
-MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+# Month names in revision labels: the pack's `months` (pack.yaml), else the workspace's, else English.
+MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def months() -> list[str]:
+    from lienzo import pack, setting
+    names = pack.META.get("months") or setting("months") or MONTHS_EN
+    if len(names) != 12:
+        raise ValueError(f"months: twelve names expected, got {len(names)}")
+    return list(names)
 
 
 def signature(p: Path) -> str:
-    """What makes two images equal (T122): the decoded pixels (mode, size, data), so a metadata-only difference is
+    """What makes two images equal: the decoded pixels (mode, size, data), so a metadata-only difference is
     no change; the bytes when the file cannot be decoded."""
     try:
         from PIL import Image
@@ -60,9 +69,10 @@ def save(reg: dict, path: Path | None = None) -> None:
 
 
 def label(rev: dict) -> str:
-    """`r7 · 11 dic · datos 06-12` (no data part for a figure that reads no data release)."""
+    """`r7 · 11 Dec · <data label>` (no data part for a figure that reads no data release); month names from
+    `months `."""
     d = date.fromisoformat(str(rev["date"]))
-    parts = [rev["rev"], f"{d.day} {MONTHS[d.month - 1]}"] + ([rev["data"]] if rev.get("data") else [])
+    parts = [rev["rev"], f"{d.day} {months()[d.month - 1]}"] + ([rev["data"]] if rev.get("data") else [])
     return " · ".join(parts)
 
 
@@ -76,8 +86,8 @@ def image(fid: str, rev: dict, store: Path | None = None) -> Path:
 
 
 def resolve(revs: list[dict], vid: str) -> str | None:
-    """A version id of any age as a revision: `r7` as is; an old engine tag (`v0.20.0`) or the legacy «current»
-    of round 26_12_07a through the aliases. None when no revision of the figure has it."""
+    """A version id of any age as a revision: `r7` as is; an old engine tag (` `) or the legacy «current»
+    of through the aliases. None when no revision of the figure has it."""
     for r in revs:
         if vid == r["rev"] or vid in (r.get("aliases") or []):
             return r["rev"]
@@ -137,11 +147,11 @@ def current_label(spec, png: Path, reg: dict | None = None) -> str:
 
 def from_tags(work: str, tags: list[dict], review_root: Path, *, legacy_current: str | None = None,
               out_root: Path | None = None, path: Path | None = None, store: Path | None = None) -> dict:
-    """Number the past revisions once (T164), oldest first, from the kept review images `review_root/<tag>/<id>.png`.
+    """Number the past revisions once, oldest first, from the kept review images `review_root/<tag>/<id>.png`.
     `tags`: [{tag, date, data (release id or None), why}] in release order. A tag whose image equals the figure's
     previous one is an alias of that revision. A figure's current build, when it differs from its last kept
-    image, is one more revision (engine: the build's own). `legacy_current`: the tag that round 26_12_07a's
-    comments call «current» (T122). Writes and returns the registry."""
+    image, is one more revision (engine: the build's own). `legacy_current`: the tag that the
+    comments call «current» . Writes and returns the registry."""
     reg = {}
     store = store or ((out_root / "revisions") if out_root else STORE)
     for spec in registry.all_specs(work):
@@ -174,13 +184,13 @@ def from_tags(work: str, tags: list[dict], review_root: Path, *, legacy_current:
 
 
 def map_round(data: dict, reg: dict) -> tuple[dict, list[str]]:
-    """A comment round with every version id as a revision (T164): `version`, `preferred_version` and the regions'
+    """A comment round with every version id as a revision: `version`, `preferred_version` and the regions'
     `version`. The original is not changed; ids that resolve to no revision (a discarded figure) stay as they are
     and are listed."""
     from lienzo import projects
     out = json.loads(json.dumps(data))
     left = []
-    outside = ("compare-", *projects.hook(data.get("work") or projects.default(), "OUTSIDE_VERSIONS", ()))   # T227
+    outside = ("compare-", *projects.hook(data.get("work") or projects.default(), "OUTSIDE_VERSIONS", ()))
 
     def m(fid, vid):
         if vid in (None, "all") or str(vid).startswith(outside):
@@ -201,7 +211,7 @@ def map_round(data: dict, reg: dict) -> tuple[dict, list[str]]:
 
 
 def write_latest_index(work: str, reg: dict | None = None) -> Path | None:
-    """The stable images' revisions (D170): `versions.md` beside them, one line per numbered figure."""
+    """The stable images' revisions: `versions.md` beside them, one line per numbered figure."""
     from lienzo import latest
     reg = load() if reg is None else reg
     rows = []

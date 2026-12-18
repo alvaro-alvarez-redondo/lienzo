@@ -1,4 +1,4 @@
-"""Projects (T226, D202): `projects/<work>/` of the workspace, one per work, apart from the core and from any style.
+"""Projects: `projects/<work>/` of the workspace, one per work, apart from the core and from any style.
 
 A project holds its figures (`figures/<work>-<topic>.yaml` and `.py`), its data pins (`inputs.yaml`), its own code
 (e.g. coverage rules) and the hooks the core calls for it, in the project's `__init__.py`:
@@ -10,12 +10,12 @@ A project holds its figures (`figures/<work>-<topic>.yaml` and `.py`), its data 
     column_version(label)            an outside image of a figure (e.g. a coauthor's build) as a review version
     stable(spec) -> (prefix, n)      the stable image of a numbered figure (config/latest.yaml)
     OWN_COLOURS                      {figure id: roles} the palette examples leave as drawn
-    caption_numbers(numbers, spec, fig) -> dict   numbers its captions may cite (T227; e.g. a switch in words)
-    UNFILTERED_NOTE                  the note on a figure whose precomputed layer a switch cannot reach (T227)
-    version_file_name(vid) -> str | None   the static page's image name of an outside version (T227)
-    OUTSIDE_VERSIONS                 prefixes of outside version ids, which `map_round` leaves as they are (T227)
+    caption_numbers(numbers, spec, fig) -> dict   numbers its captions may cite (e.g. a switch in words)
+    UNFILTERED_NOTE                  the note on a figure whose precomputed layer a switch cannot reach
+    version_file_name(vid) -> str | None   the static page's image name of an outside version
+    OUTSIDE_VERSIONS                 prefixes of outside version ids, which `map_round` leaves as they are
 
-and `project.yaml` (e.g. `comments`: the folder, relative to the thesis root, where review rounds are filed).
+and `project.yaml` (e.g. `comments`: the folder, relative to the root, where review rounds are filed).
 Projects import as `lienzo.projects.<work>`; a project may use another's code.
 """
 
@@ -66,6 +66,6 @@ def default() -> str | None:
 
 def review_work(work: str | None = None) -> str:
     """The work a review page is for: `work`, else the workspace's default project, else (a workspace with no project
-    yet, such as a new pack's, T227) the pack's name."""
+    yet, such as a new pack's) the pack's name."""
     from lienzo import pack
     return work or default() or pack.NAME or "lienzo"

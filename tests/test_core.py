@@ -152,3 +152,57 @@ def test_agent_instructions_say_the_rules():
     text = (lienzo.CORE / "AGENTS.md").read_text(encoding="utf-8")
     for rule in ("rules.md", "Never fill data", "Never revise without the user's word", "No polling", "pack new"):
         assert rule in text
+
+
+# --- 0.1.1: relative paths stay in the workspace; the artifact; time axes; month names ----------------------------------
+
+def test_relative_paths_are_read_from_the_workspace_unless_a_root_is_set(tmp_path, monkeypatch):
+    assert inputs.root() == WORKSPACE.resolve()
+    assert inputs.root_path("figs") == WORKSPACE.resolve() / "figs"
+    spec = registry.all_specs("demo")[0]
+    from lienzo import export
+    import dataclasses
+    assert export.destination(dataclasses.replace(spec, output="figs")) == WORKSPACE.resolve() / "figs"
+    monkeypatch.setattr(inputs, "local_paths", lambda: {"root": str(tmp_path)})
+    assert inputs.root_path("figs") == tmp_path.resolve() / "figs"
+    assert inputs.root_path(tmp_path / "abs") == tmp_path / "abs"
+
+
+def test_the_phone_page_builds_for_a_project_without_a_project_yaml(tmp_path):
+    from lienzo.review import artifact
+    assert not (WORKSPACE / "projects" / "demo" / "project.yaml").exists()
+    assert artifact.comments_folder("demo") == WORKSPACE.resolve() / "review" / "comments"
+    assert cli.main(["build", "--work", "demo"]) == 0
+    assert cli.main(["review", "--artifact", str(tmp_path / "art"), "--work", "demo"]) == 0
+    html = (tmp_path / "art" / "index.html").read_text(encoding="utf-8")
+    assert [f["id"] for f in _data(html)["figures"]] == ["demo-coverage", "demo-series"]
+
+
+def test_a_time_axis_has_no_split_unless_the_pack_asks(monkeypatch):
+    import matplotlib.pyplot as plt
+    from lienzo.kinds import axes
+    assert axes.SPLIT is None and axes.SPAN is None
+    fig, ax = plt.subplots()
+    ax.plot([1900, 1950, 2000], [1, 2, 3])
+    axes.time_axis(ax)                                     # no span given: the data's
+    assert ax.get_xlim() == (1899.5, 2000.5) and ax.get_xscale() == "linear" and not hasattr(ax, "_tg_seam")
+    assert float(axes.compress(1990, 1900, 2000, ax=ax)) == 1990            # nothing moves without a split
+    with pytest.raises(ValueError):
+        axes.post_start(1900, 2000, ax=ax)
+    plt.close(fig)
+    monkeypatch.setattr(axes, "SPLIT", 1961)                # a pack's time_axis.split
+    monkeypatch.setattr(axes, "BREAK", 1960.5)
+    fig, ax = plt.subplots()
+    axes.time_axis(ax, 1900, 2000)
+    assert ax.get_xscale() == "function" and ax._tg_seam[0] > 1960.5
+    assert float(axes.split(1990, 1900, 2000, ax=ax)) > 1990
+    plt.close(fig)
+
+
+def test_revision_labels_name_months_in_english_unless_the_pack_says(monkeypatch):
+    from lienzo import revisions
+    rev = {"rev": "r3", "date": "2026-12-11", "data": None}
+    assert revisions.label(rev).startswith("r3 · 11 Dec")
+    monkeypatch.setitem(pack.META, "months", ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct",
+                                              "nov", "dic"])
+    assert revisions.label(rev).startswith("r3 · 11 dic")

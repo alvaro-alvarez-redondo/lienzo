@@ -1,16 +1,16 @@
-"""Local review of a work's figures (T109): every version of each figure, and saved feedback per round.
+"""Local review of a work's figures: every version of each figure, and saved feedback per round.
 
 - `manifest(work)`: figures in manuscript order, each with its versions oldest first (outside images the project
-  names, e.g. a coauthor's images and builds of each release (`column_version`), the figure's revisions r1, r2, … (T164, `lienzo.revisions`),
+  names, e.g. a coauthor's images and builds of each release (`column_version`), the figure's revisions r1, r2, … (`lienzo.revisions`),
   a build not yet recorded as «current», comparison images `out/<work>/compare-<id>-*.png`).
 - `server.serve(...)`: a standard-library HTTP server on 127.0.0.1 that serves the page, the images of the
   manifest only, and stores comments in `review/feedback-<round>.json` (atomic writes).
-- `static.build(...)` (T113): the same page as a folder that opens with a double click (`tg review --static <dir>`).
-The page shows the main figures only (T183, 2026-12-14): specs the project numbers (its `number` hook), in number order, each with `kind` «manuscript», a `short` label (F1, F2…) and `newest`, the
-newest version that is not a comparison image: the default preferred version (T114). A figure relegated in round
-26_12_08a keeps its number, labelled «Figure N (relegated)». Proposals, candidates and promoted figures without a
+- `static.build(...)`: the same page as a folder that opens with a double click (`tg review --static <dir>`).
+The page shows the main figures only: specs the project numbers (its `number` hook), in number order, each with `kind` «manuscript», a `short` label (F1, F2…) and `newest`, the
+newest version that is not a comparison image: the default preferred version. A relegated figure keeps its
+number, labelled «Figure N (relegated)». Proposals, candidates and promoted figures without a
 number stay in the engine, buildable, off the page; their saved comments stay in `comments/`.
-A revision is a change of the figure's image (decoded pixels, T122); the old engine tags with the same image are its
+A revision is a change of the figure's image (decoded pixels); the old engine tags with the same image are its
 `aliases`, so a comment that names one resolves on the page. Outside images and the comparison images are never
 merged.
 """
@@ -23,33 +23,33 @@ from pathlib import Path
 
 from lienzo import REPO_ROOT, inputs, pack, projects, registry, revisions
 
-# Engine versions are figure revisions since T164 (lienzo.revisions): r1, r2, … per figure, from
-# config/revisions.yaml, images in out/revisions/<id>/. The engine tags v0.3.0-v0.22.0 that named versions before are
-# the revisions' aliases, so comments that name them still resolve (the legacy «current» of round 26_12_07a too).
-# Variant builds shown beside the current images (T137): out/<work>/variants/<tag>/<id>.png, listed as comparison
+# Engine versions are figure revisions (lienzo.revisions): r1, r2, … per figure, from
+# config/revisions.yaml, images in out/revisions/<id>/. The engine tags - that named versions before are
+# the revisions' aliases, so comments that name them still resolve (the legacy «current» of too).
+# Variant builds shown beside the current images: out/<work>/variants/<tag>/<id>.png, listed as comparison
 # versions (never the default preferred version), so a prototype is judged side by side with today's figure.
-# The tags and labels come from the pack's review module (`VARIANTS`, T228), e.g. one build per colour proposal.
+# The tags and labels come from the pack's review module (`VARIANTS`), e.g. one build per colour proposal.
 VARIANTS: dict[str, str] = dict(getattr(pack.optional("review"), "VARIANTS", {}))
 FEEDBACK = REPO_ROOT / "review"
 ROUND = re.compile(r"^\d{2}_\d{2}_\d{2}[a-z]$")
 
 
 def number(spec) -> int | None:
-    """The figure's number on the review page, from its project (`number` hook, T226, T183), or
+    """The figure's number on the review page, from its project (`number` hook), or
     None for a figure the page leaves out."""
     return projects.hook(spec.work, "number", lambda s: None)(spec)
 
 
 def column_version(label: str, work: str) -> tuple[str, str] | None:
     """A `before_after` column (an outside image, e.g. a coauthor's build) as a review version (id, label), from the
-    work's project (`column_version` hook, T226), or None for a column the page leaves out."""
+    work's project (`column_version` hook), or None for a column the page leaves out."""
     return projects.hook(work, "column_version", lambda lab: None)(label)
 
 
 def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | None = None,
              store: Path | None = None) -> dict:
     """{"figures": [{id, title, label, pub_caption, versions: [{id, label[, title], path[, aliases]}]}]}; only
-    existing files. Engine images are the figure's revisions (T164); a build not yet recorded is «current»."""
+    existing files. Engine images are the figure's revisions; a build not yet recorded is «current»."""
     work = projects.review_work(work)
     out_root = out_root or REPO_ROOT / "out"
     reg = revisions.load() if reg is None else reg
@@ -62,8 +62,8 @@ def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | 
         for label, paths in cols.items():
             col = column_version(label, work)
             src = paths.get(s.id)
-            if col and src and inputs.thesis_path(src).exists():
-                versions.append({"id": col[0], "label": col[1], "path": str(inputs.thesis_path(src))})
+            if col and src and inputs.root_path(src).exists():
+                versions.append({"id": col[0], "label": col[1], "path": str(inputs.root_path(src))})
         revs = reg.get(s.id, [])
         for r in revs:
             img = revisions.image(s.id, r, store)

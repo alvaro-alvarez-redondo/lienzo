@@ -22,7 +22,7 @@ def stacked_composition(ax: plt.Axes, data: pl.DataFrame, x: str, category: str,
     unknown = set(data[category].unique().to_list()) - set(order)
     if unknown:
         raise ValueError(f"categories not in the order: {sorted(unknown)}")
-    if len(colors) < len(order):  # a category without a colour would not be drawn (T190, P11)
+    if len(colors) < len(order):  # a category without a colour would not be drawn
         raise ValueError(f"{len(order)} categories but {len(colors)} colours")
     if data.select(x, category).is_duplicated().any():
         raise ValueError(f"duplicate ({x}, {category}) pairs in the data")

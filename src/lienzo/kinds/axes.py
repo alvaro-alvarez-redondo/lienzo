@@ -60,21 +60,35 @@ def hgrid(ax: plt.Axes, color: str = "#E8E8E8", lw: float = 0.35) -> None:
     ax.set_axisbelow(True)
 
 
-# --- One time axis (T108, grammar rule 3; T146 G1) ----------------------------------------------------------------
-# 1850-2023 with ticks every 25 years and «2023» at the end. Every time axis that crosses 1961 is split there (T146,
-# G1, Fig. 1's «/ /» break): the years up to 1960 and from 1961 are two segments of one axis, apart by a blank
-# break, with a «/» at each inner end; the FAOSTAT years carry the grey wash and the bar (B4). The break is a
-# width on paper in proportion to its panel (G7, T163): GAP_REL of the panel's width, kept within GAP_MM, the same
-# rule for every figure; converted to the axis's drawn years from the panel's width (`panel_mm`). Until T163 it was
-# GAP_SHARE (3 %) of the axis's drawn years, which on paper ran from 1.5 mm in Fig. 5 to 5 mm in the wide panel of
-# vs HYDE (round 26_12_10b: «busca una separación harmoniosa»).
-# Where FAOSTAT is not the subject, 1961-2023 is also compressed to about 15 % of the drawn years. Nothing is
-# resampled: only the x coordinate of 1961 onwards moves. Two ways in: data already drawn at compress(x) or
-# split(x) (a linear axis, used by images), or data drawn in plain years (time_axis then sets a split scale).
-BREAK = 1960.5
-GAP_REL = 0.015          # G7: the break as a share of its panel's width on paper ...
+# --- One time axis --------------------------------------------------------------------------------------------------
+# Ticks every `step` years with the last year at the end. A pack may split every time axis at one year (its
+# `pack.yaml`, `time_axis: {split: <first year after the seam>, span: [first, last]}`): the years before it and from it
+# are two segments of one axis, apart by a blank break with a «/» at each inner end; the later segment may carry a
+# wash and a bar (`signature`). The break is a width on paper in proportion to its panel: GAP_REL of the panel's
+# width, kept within GAP_MM, the same rule for every figure, converted to the axis's drawn years from the panel's
+# width (`panel_mm`). The later years may also be compressed to a share of the drawn years. Nothing is resampled: only
+# the x coordinate of the later years moves. Two ways in: data already drawn at compress(x) or split(x) (a linear
+# axis, used by images), or data drawn in plain years (time_axis then sets a split scale). Without a split (the
+# default) none of this is drawn, and a time axis without a span takes the pack's `span` or the data's.
+_TIME = dict(signature.pack.META.get("time_axis") or {})
+SPLIT: int | None = _TIME.get("split")                     # the first year after the seam, or None (no split)
+SPAN: tuple[int, int] | None = tuple(_TIME["span"]) if _TIME.get("span") else None   # the default span, or None
+BREAK: float | None = SPLIT - 0.5 if SPLIT is not None else None
+GAP_REL = 0.015          # the break as a share of its panel's width on paper...
 GAP_MM = (1.4, 2.0)      # ... within these bounds (mm): no narrow panel crowds its «/ /», no wide one gapes
 USABLE = 0.92            # share of a gridspec cell the constrained layout leaves to the plot (labels take the rest)
+
+
+def _span(y0: int | None, y1: int | None) -> tuple[int, int]:
+    if y0 is not None and y1 is not None:
+        return y0, y1
+    if SPAN is None:
+        raise ValueError("give the axis's span (y0, y1): the pack sets no default span (time_axis.span)")
+    return (SPAN[0] if y0 is None else y0), (SPAN[1] if y1 is None else y1)
+
+
+def _crosses(y0: int, y1: int) -> bool:
+    return SPLIT is not None and y0 <= SPLIT <= y1
 
 
 def panel_mm(ax: plt.Axes) -> float:
@@ -86,11 +100,15 @@ def panel_mm(ax: plt.Axes) -> float:
 
 
 def gap_mm(ax: plt.Axes) -> float:
-    """G7: the break's width on paper for this panel."""
+    """The break's width on paper for this panel."""
     return float(np.clip(GAP_REL * panel_mm(ax), *GAP_MM))
 
 
-def compress_factor(y0: int = 1850, y1: int = 2023, share: float = 0.15) -> float:
+def compress_factor(y0: int | None = None, y1: int | None = None, share: float = 0.15) -> float:
+    """The scale of the later years when compressed to `share` of the drawn years (1 without a split)."""
+    y0, y1 = _span(y0, y1)
+    if BREAK is None:
+        return 1.0
     l1, l2 = BREAK - (y0 - 0.5), (y1 + 0.5) - BREAK
     return share * l1 / (l2 * (1 - share))
 
@@ -99,33 +117,42 @@ def _k(y0: int, y1: int, compressed: bool, share: float) -> float:
     return compress_factor(y0, y1, share) if compressed else 1.0
 
 
-def gap_width(y0: int = 1850, y1: int = 2023, *, ax: plt.Axes, compressed: bool = True,
+def gap_width(y0: int | None = None, y1: int | None = None, *, ax: plt.Axes, compressed: bool = True,
               share: float = 0.15) -> float:
-    """The break's width in the drawn years of `ax`'s axis: gap_mm(ax) of the panel's width, from the pre-1961
-    span and the post-1961 span as drawn (G1, G7). Zero when the axis does not cross 1961."""
-    if not y0 <= 1961 <= y1:
+    """The break's width in the drawn years of `ax`'s axis: gap_mm(ax) of the panel's width, from the span before the
+    split and the span after it as drawn. Zero when the axis does not cross the split (or there is none)."""
+    y0, y1 = _span(y0, y1)
+    if not _crosses(y0, y1):
         return 0.0
     drawn = (BREAK - (y0 - 0.5)) + ((y1 + 0.5) - BREAK) * _k(y0, y1, compressed, share)
     f = gap_mm(ax) / panel_mm(ax)
     return f * drawn / (1 - f)
 
 
-def split(x, y0: int = 1850, y1: int = 2023, *, ax: plt.Axes, compressed: bool = False, share: float = 0.15):
-    """x on the split time axis of `ax`: years up to 1960 unchanged; 1961 onwards moved past the break (and
-    scaled when compressed)."""
-    k, g = _k(y0, y1, compressed, share), gap_width(y0, y1, ax=ax, compressed=compressed, share=share)
+def split(x, y0: int | None = None, y1: int | None = None, *, ax: plt.Axes, compressed: bool = False,
+          share: float = 0.15):
+    """x on the split time axis of `ax`: years before the split unchanged; the later ones moved past the break (and
+    scaled when compressed). Without a split, x as it is."""
+    y0, y1 = _span(y0, y1)
     x = np.asarray(x, dtype=float)
+    if BREAK is None:
+        return x
+    k, g = _k(y0, y1, compressed, share), gap_width(y0, y1, ax=ax, compressed=compressed, share=share)
     return np.where(x <= BREAK, x, BREAK + g + (x - BREAK) * k)
 
 
-def compress(x, y0: int = 1850, y1: int = 2023, share: float = 0.15, *, ax: plt.Axes):
-    """x on the compressed, split time axis of `ax` (years up to 1960 unchanged; 1961 onwards past the break,
-    scaled)."""
+def compress(x, y0: int | None = None, y1: int | None = None, share: float = 0.15, *, ax: plt.Axes):
+    """x on the compressed, split time axis of `ax` (years before the split unchanged; the later ones past the
+    break, scaled)."""
     return split(x, y0, y1, ax=ax, compressed=True, share=share)
 
 
-def post_start(y0: int = 1850, y1: int = 2023, *, ax: plt.Axes, compressed: bool = True, share: float = 0.15) -> float:
-    """Where 1961's cell starts on `ax`'s split axis drawn at split()/compress() coordinates."""
+def post_start(y0: int | None = None, y1: int | None = None, *, ax: plt.Axes, compressed: bool = True,
+               share: float = 0.15) -> float:
+    """Where the split year's cell starts on `ax`'s split axis drawn at split /compress coordinates."""
+    y0, y1 = _span(y0, y1)
+    if BREAK is None:
+        raise ValueError("post_start: the pack sets no split year (time_axis.split)")
     return BREAK + gap_width(y0, y1, ax=ax, compressed=compressed, share=share)
 
 
@@ -135,28 +162,35 @@ def _unsplit(u, y0, y1, compressed, share, ax):
     return np.where(u <= BREAK, u, np.where(u < BREAK + g, BREAK, BREAK + (u - BREAK - g) / k))
 
 
-def time_axis(ax: plt.Axes, y0: int = 1850, y1: int = 2023, *, compressed: bool = False, rule: bool = True,
-              labels: bool = True, share: float = 0.15, step: int = 25, mapped: bool | None = None) -> None:
-    """The set's time axis on `ax`. `mapped`: the data are already drawn at split()/compress() coordinates (the
-    default when compressed); otherwise they are in plain years and the axis gets a split scale."""
+def time_axis(ax: plt.Axes, y0: int | None = None, y1: int | None = None, *, compressed: bool = False,
+              rule: bool = True, labels: bool = True, share: float = 0.15, step: int = 25,
+              mapped: bool | None = None) -> None:
+    """A time axis on `ax`, over y0..y1 (default: the pack's span, else the data's). `mapped`: the data are already
+    drawn at split /compress coordinates (the default when compressed); otherwise they are in plain years and the
+    axis gets a split scale. `rule`: mark the later segment (wash, band or rule) when the axis is split."""
+    if (y0 is None or y1 is None) and SPAN is None:
+        lo, hi = ax.dataLim.intervalx
+        y0 = int(np.floor(lo + 0.5)) if y0 is None else y0
+        y1 = int(np.ceil(hi - 0.5)) if y1 is None else y1
+    y0, y1 = _span(y0, y1)
     mapped = compressed if mapped is None else mapped
-    crosses = y0 <= 1961 <= y1
-    if compressed:
-        ticks = [t for t in range(int(np.ceil(y0 / step) * step), 1961, step)] + [y1]
+    crosses = _crosses(y0, y1)
+    if compressed and SPLIT is not None:
+        ticks = [t for t in range(int(np.ceil(y0 / step) * step), SPLIT, step)] + [y1]
     else:
         ticks = [t for t in range(int(np.ceil(y0 / step) * step), y1 + 1, step)]
-        if not ticks:  # a span shorter than the step with no round year in it: its two ends (T190, P11)
+        if not ticks:  # a span shorter than the step with no round year in it: its two ends
             ticks = sorted({y0, y1})
         elif y1 not in ticks and y1 - ticks[-1] >= 0.6 * step:
             ticks.append(y1)
         elif y1 not in ticks and y1 > ticks[-1]:
-            ticks[-1] = y1  # «2023» at the end, in place of a round year too close to it
+            ticks[-1] = y1  # the last year at the end, in place of a round year too close to it
     if crosses and mapped:
         ax.set_xlim(y0 - 0.5, float(split(y1 + 0.5, y0, y1, ax=ax, compressed=compressed, share=share)))
         ax.set_xticks([float(split(t, y0, y1, ax=ax, compressed=compressed, share=share)) for t in ticks],
                       [str(t) for t in ticks])
     else:
-        if crosses:  # plain years on a split scale (G1)
+        if crosses:  # plain years on a split scale
             ax.set_xscale("function", functions=(
                 lambda x: split(x, y0, y1, ax=ax, compressed=compressed, share=share),
                 lambda u: _unsplit(u, y0, y1, compressed, share, ax)))
@@ -169,19 +203,19 @@ def time_axis(ax: plt.Axes, y0: int = 1850, y1: int = 2023, *, compressed: bool 
         signature.range_frame(ax)
     if not crosses:
         return
-    # Everything below is drawn in the axis's scaled x (years up to 1960; the break; then the FAOSTAT years).
+    # Everything below is drawn in the axis's scaled x (the years before the split; the break; then the later years).
     x0 = BREAK + gap_width(y0, y1, ax=ax, compressed=compressed, share=share)
     x1 = float(split(y1 + 0.5, y0, y1, ax=ax, compressed=compressed, share=share))
-    ax._tg_faostat = (x0, x1)  # for figure code: the FAOSTAT segment, in the axis's scaled x
+    ax._tg_seam = (x0, x1)  # for figure code: the later segment, in the axis's scaled x
     if rule:
-        if signature.bold():  # B4: a wash over the FAOSTAT years, above the fills
-            signature.faostat_wash(ax, x0, x1)
-        elif signature.on():  # S1: the seam as a band
-            signature.faostat_band(ax, x0, x1)
-        else:  # signature=current (comparison only): the thin 1961 rule
-            rule_1961(ax)
-    if signature.bold():  # B4: the FAOSTAT bar on the axis, also under matrices
-        signature.faostat_bar(ax, x0, x1)
+        if signature.bold():  # a wash over the later years, above the fills
+            signature.seam_wash(ax, x0, x1)
+        elif signature.on():  # the seam as a band
+            signature.seam_band(ax, x0, x1)
+        else:  # signature=current (comparison only): a thin rule at the split
+            rule_at_split(ax)
+    if signature.bold():  # the bar on the axis, also under matrices
+        signature.seam_bar(ax, x0, x1)
     split_break(ax, BREAK, x0)
 
 
@@ -191,19 +225,19 @@ def scaled_x(ax: plt.Axes):
     return blended_transform_factory(ax.transLimits + ax.transAxes, ax.transAxes)
 
 
-SLASH_PT = 5.0      # the «/» marks at the break's ends, at most (Fig. 1's size) ...
+SLASH_PT = 5.0      # the «/» marks at the break's ends, at most...
 SLASH_SHARE = 0.9   # ... else this share of the break, so the two marks stay apart in a narrow one
 
 
 def split_break(ax: plt.Axes, a: float, b: float) -> None:
-    """G1: the break between a and b (scaled x): blank over the plot (nothing is drawn across it), the bottom axis
+    """The break between a and b (scaled x): blank over the plot (nothing is drawn across it), the bottom axis
     line in two segments, and a «/» at each inner end, as in Fig. 1."""
     from matplotlib.patches import Rectangle
 
     from lienzo import style
     tr = scaled_x(ax)
     ax.add_patch(Rectangle((a, 0), b - a, 1, transform=tr, fc="white", ec="none", lw=0, zorder=5.5))
-    # and the antialiased bottom edge of fills, which runs a hair below the plot (T163: a pale line across the break)
+    # and the antialiased bottom edge of fills, which runs a hair below the plot (else a pale line crosses the break)
     ax.plot([a, b], [0, 0], transform=tr, color="white", lw=1.2, solid_capstyle="butt", clip_on=False, zorder=5.55)
     sp = ax.spines["bottom"]
     if not sp.get_visible():
@@ -213,13 +247,13 @@ def split_break(ax: plt.Axes, a: float, b: float) -> None:
     sp.set_visible(False)
     for s, e in ((lo, a), (b, hi)):
         ax.plot([s, e], [0, 0], transform=tr, color=col, lw=lw, solid_capstyle="butt", clip_on=False, zorder=5.6)
-    ms = min(SLASH_PT, SLASH_SHARE * gap_mm(ax) / 25.4 * 72)  # G7: the «/ /» in proportion to the break
+    ms = min(SLASH_PT, SLASH_SHARE * gap_mm(ax) / 25.4 * 72)  # the «/ /» in proportion to the break
     ax.plot([a, b], [0, 0], transform=tr, marker=[(-1, -1.6), (1, 1.6)], markersize=ms, ls="none", mec=style.MUTED,
             mew=0.6, clip_on=False, zorder=6.5)
 
 
-def rule_1961(ax: plt.Axes) -> None:
-    """The thin rule between 1960 and 1961 (where the source regime changes), behind the data."""
+def rule_at_split(ax: plt.Axes) -> None:
+    """The thin rule at the split (where the source regime changes), behind the data."""
     from lienzo import style
     ax.axvline(BREAK, color=style.MUTED, lw=0.35, ls=(0, (1, 1.2)), zorder=0.5)
 

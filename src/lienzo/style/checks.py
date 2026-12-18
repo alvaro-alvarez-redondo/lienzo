@@ -4,7 +4,7 @@ A port of the checks of the `dataviz` skill's validator (OKLab distances x100, M
 colour-vision-deficiency simulation at severity 1.0, WCAG contrast), with the same thresholds, plus a greyscale
 check for print: the lightness of each colour once printed in grey (CIE relative luminance).
 
-Levels (T226, D202): the core's norms are required, whoever's style draws the figure: colour vision (the
+Levels: the core's norms are required, whoever's style draws the figure: colour vision (the
 colour-vision-deficiency and normal-vision separations; greyscale neighbours for print), contrast against the surface
 (below 3:1 a colour must be drawn with labels or gaps: `relief`), minimum type size at print size (`print_size`) and
 data integrity (pinned inputs, flow and ledger sums: `inputs`, `kinds.flow`, `kinds.ledger`). The lightness band and
@@ -84,7 +84,7 @@ REQUIRED, WARNING = "required", "warning"
 @dataclass
 class Check:
     name: str
-    state: str  # pass | floor | relief | fail; warn: a warning-level check not met (T226)
+    state: str  # pass | floor | relief | fail; warn: a warning-level check not met
     detail: str
     level: str = REQUIRED
 
@@ -116,7 +116,7 @@ def check_categorical(colors: list[str], *, pairs: str = "adjacent", surface: st
     return out
 
 
-# --- Margins (D172) ------------------------------------------------------------------------------------------------
+# --- Margins ------------------------------------------------------------------------------------------------
 
 @dataclass
 class MarginCheck:
@@ -134,8 +134,8 @@ class MarginCheck:
 def margins(png: bytes, dpi: float, max_mm: float, white: int = 250, skip_top_px: int = 0) -> MarginCheck:
     """The blank band on each side of a saved PNG, in mm at `dpi`: the outermost rows and columns whose pixels are
     all near-white (every channel >= `white`), so the faintest ink (a context fill, a light grid line) counts as
-    content. D172: margins fit the content; a band wider than `max_mm` breaks the rule. `skip_top_px` rows at the
-    top (the full-width top rule, T146 G2) are left out, so the rule never hides a blank band at the sides; the top
+    content. margins fit the content; a band wider than `max_mm` breaks the rule. `skip_top_px` rows at the
+    top (the full-width top rule) are left out, so the rule never hides a blank band at the sides; the top
     band is then 0 (the rule is the top edge; the band under it is the masthead's, by design)."""
     from PIL import Image
     a = np.asarray(Image.open(io.BytesIO(png)).convert("RGB"))[skip_top_px:]

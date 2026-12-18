@@ -1,11 +1,11 @@
-"""G8 (T168, round 26_12_11a): one vertical spacing in every figure, measured on the ink as the PNG shows it.
+"""  : one vertical spacing in every figure, measured on the ink as the PNG shows it.
 
 - **Top:** from the lower edge of the top rule to the first ink below it, `TOP_GAP_MM` (the tight head of Fig. 5,
   which the reviewer preferred): the masthead sets the rule there (`signature.masthead`), so blank the layout leaves above
   the content (a map's globe in a taller box) is cut.
 - **Legend:** from the lowest ink of the plots (tick labels, axis titles, a map's globe) to the highest ink of the
   bottom legend, `LEGEND_GAP_MM`: `fit_legend` moves the legend there.
-- **Sides and bottom:** the outer padding of D172 (`export.PAD_IN`, at most `export.MARGIN_MAX_MM`).
+- **Sides and bottom:** the outer padding of (`export.PAD_IN`, at most `export.MARGIN_MAX_MM`).
 
 Both gaps are measured on a raster at the PNG's dpi (pixels with every channel >= `WHITE` are blank, as in
 `checks.margins`) and checked on every build: a gap off its value by more than `TOL_MM` stops the figure."""
@@ -73,7 +73,7 @@ def legend_gap_px(fig, legends) -> tuple[int, int] | None:
 
 
 def fit_legend(fig) -> None:
-    """Move the bottom legend so that LEGEND_GAP_MM of blank separate it from the plots' lowest ink (G8). The shift is
+    """Move the bottom legend so that LEGEND_GAP_MM of blank separate it from the plots' lowest ink. The shift is
     a whole number of pixels, so the legend's raster is the same before and after. Leaves `fig._tg_spacing`."""
     legends = bottom_legends(fig)
     if not legends:
@@ -109,7 +109,7 @@ def top_gap_mm(png: bytes, rule_px: int) -> float:
 
 
 def check(fig, png: bytes, rule_px: int | None) -> dict:
-    """The figure's gaps against G8, as the sidecar keeps them; raises SpacingError when one is off."""
+    """The figure's gaps against, as the sidecar keeps them; raises SpacingError when one is off."""
     out = dict(getattr(fig, "_tg_spacing", {}))
     if rule_px is not None:
         out["top_mm"] = round(top_gap_mm(png, rule_px), 2)
@@ -117,5 +117,5 @@ def check(fig, png: bytes, rule_px: int | None) -> dict:
     off = {k: v for k, v in out.items() if abs(v - want[k]) > TOL_MM}
     out["ok"] = not off
     if off:
-        raise SpacingError(", ".join(f"{k} {v:.2f} (G8: {want[k]})" for k, v in off.items()))
+        raise SpacingError(", ".join(f"{k} {v:.2f} (want {want[k]})" for k, v in off.items()))
     return out

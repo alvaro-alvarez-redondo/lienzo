@@ -8,7 +8,7 @@ import polars as pl
 
 
 def group_sum(df: pl.DataFrame, by, value: str) -> pl.DataFrame:
-    """Sum of `value` per group of `by`, the same to the last digit on every run (T130). Polars adds a group's
+    """Sum of `value` per group of `by`, the same to the last digit on every run. Polars adds a group's
     values in an order that changes from run to run, so float sums differ in the last digits; here the rows are
     sorted by the keys and the value and added in that order. Nulls add nothing. Groups come in key order."""
     by = [by] if isinstance(by, str) else list(by)

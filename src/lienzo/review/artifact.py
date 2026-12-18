@@ -1,18 +1,18 @@
-"""The review page as a private Claude artifact for the phone (T221, D200), and the filing of the rounds it stores.
+"""The review page as a private Claude artifact for the phone, and the filing of the rounds it stores.
 
     tg review --artifact DIR      writes DIR/index.html and its images, ready for the artifact server's
                                   publish-from-files; a Claude session publishes it (owner only) and declares
                                   `db` with owner-only rules
     tg file-rounds DUMP COMMENTS  writes the rounds a session read from the artifact's db (DUMP: db_list's lines)
-                                  into COMMENTS (the thesis figure_review/comments/, D197)
+                                  into COMMENTS (the folder where review rounds are filed)
 
 The page is `page.html` in a third mode, `mode: "artifact"`: the draft round lives in the artifact's db
 (`review/draft`) as well as in the browser, so it survives a reload and follows the reviewer to another device;
 «Save» (Enviar) stores the round as `sent/<file stem>`, the exact object the desktop page downloads
-(`TG.exported`), and «Save choice» stores `sent/palettes-…`. Nothing checks the db by itself (D200): a session reads
+(`TG.exported`), and «Save choice» stores `sent/palettes-…`. Nothing checks the db by itself: a session reads
 `sent` when the reviewer asks, files each document with `file_rounds`, then marks it with a `filed` field.
 
-Content (D200): for each main figure its two latest engine versions (`r…` or an unrecorded `current`) and its builds
+Content: for each main figure its two latest engine versions (`r…` or an unrecorded `current`) and its builds
 with each colour proposal; no outside image (a coauthor's) and no other comparison image. Images are WebP, longest side
 `MAX_PX`; the colour-proposal examples (`example.js`) go as they are.
 """
@@ -29,7 +29,7 @@ from PIL import Image
 from lienzo import inputs, projects, review
 from lienzo.review import static
 
-KEEP = 2                                          # engine versions per figure (D200)
+KEEP = 2                                          # engine versions per figure
 MAX_PX = 1600
 QUALITY = 85
 ENGINE = re.compile(r"^(r\d+|current)$")
@@ -37,8 +37,11 @@ PROPOSAL = "compare-variant_palette-"
 
 
 def comments_folder(work: str) -> Path:
-    """Where the work's review rounds are filed (its project.yaml `comments`, from the thesis root; T226)."""
-    return inputs.thesis_path(projects.config(work)["comments"])
+    """Where the work's review rounds are filed: its project.yaml `comments` (read from the root), else
+    `review/comments/` of the workspace."""
+    from lienzo import REPO_ROOT
+    folder = projects.config(work).get("comments")
+    return inputs.root_path(folder) if folder else REPO_ROOT / "review" / "comments"
 
 
 SEARCH = ('<meta name="claude:search" content="A private figure review page for the phone: each figure of the article with '
@@ -173,7 +176,7 @@ def file_rounds(dump: str, comments: Path) -> list[Path]:
         check(i, d)
     written = []
     for i, d in docs:
-        # bytes, not text: on Windows write_text turned "\n" into "\r\n" (T223), and read_text hid it on comparison
+        # bytes, not text: on Windows write_text turned "\n" into "\r\n" , and read_text hid it on comparison
         target, body = Path(comments) / f"{i}.json", text(d).encode("utf-8")
         if target.exists():
             if target.read_bytes() != body:

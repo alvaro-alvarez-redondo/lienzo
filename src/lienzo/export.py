@@ -14,13 +14,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from lienzo import REPO_ROOT, spacing, versions
-from lienzo.inputs import thesis_path
+from lienzo.inputs import root_path
 from lienzo.registry import Spec
 from lienzo.style import checks
 
 
 PAD_IN = 0.02  # margin around the tight bounding box (inches): the saved image is the figure's size, not more
-# D172, strict: margins fit the content. The blank band on any side of the saved image may not exceed this (mm): the
+# , strict: margins fit the content. The blank band on any side of the saved image may not exceed this (mm): the
 # padding above (0.5 mm) plus the empty part of a text line's box (its descent, at most 0.7 mm at 6.5-7 pt); checked
 # on every build (checks.margins).
 MARGIN_MAX_MM = 1.2
@@ -53,7 +53,7 @@ def destination(spec: Spec, out_root: Path | None = None) -> Path:
     if tag:
         return REPO_ROOT / "out" / spec.work / "variants" / tag
     if spec.output:
-        return thesis_path(spec.output)
+        return root_path(spec.output)
     return REPO_ROOT / "out" / spec.work
 
 
@@ -66,14 +66,14 @@ def fill(text: str, numbers: dict | None) -> str:
 
 
 def _repository() -> str:
-    """The workspace's repository name in a caption's code line (`repository` in config/workspace.yaml, T227)."""
+    """The workspace's repository name in a caption's code line (`repository` in config/workspace.yaml)."""
     from lienzo import setting
     return setting("repository", REPO_ROOT.name)
 
 
 def auto_numbers(spec: Spec, numbers: dict | None, fig=None) -> dict | None:
     """Numbers every caption of a profiled figure may cite besides the build's own: the project's (`caption_numbers`
-    hook, T227; e.g. a switch's effect in words)."""
+    hook, e.g. a switch's effect in words)."""
     from lienzo import projects
     if spec.style == "house":
         return numbers
@@ -99,17 +99,17 @@ class MarginError(ValueError):
 
 
 def rule_rows(dpi: float) -> int:
-    """Pixel rows the top rule (B2) may take at the top of a saved image."""
+    """Pixel rows the top rule may take at the top of a saved image."""
     from lienzo.kinds.signature import RULE_PT
     return int(np.ceil(RULE_PT / 72 * dpi)) + 1
 
 
 def save_box(fig: plt.Figure) -> dict:
-    """savefig's box: the content's ink plus PAD_IN on every side; on a figure with a top rule (bold, B2) the top edge
-    is the rule's own (T146, G2: no white above it; cut 0.1 pt inside its edge so the first pixel row is ink).
-    T168 (round 26_12_11a): the box is measured on the ink, not on the artists' boxes, so every figure has the same
+    """savefig's box: the content's ink plus PAD_IN on every side; on a figure with a top rule (bold) the top edge
+    is the rule's own (no white above it, cut 0.1 pt inside its edge so the first pixel row is ink).
+: the box is measured on the ink, not on the artists' boxes, so every figure has the same
     outer margin: a text's box carries blank above and below its letters, and matplotlib's tight box leaves out the
-    boxes drawn around texts (the panel-letter chips, B3), which lost their padding at the figure's edge."""
+    boxes drawn around texts (the panel-letter chips), which lost their padding at the figure's edge."""
     from matplotlib.text import Text
     from matplotlib.transforms import Bbox
 
@@ -147,7 +147,7 @@ def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Pa
     """Save every format, the caption (<id>.md) and the sidecar (<id>.json). Returns the written paths. A figure may
     leave the numbers its caption states in `fig._tg_numbers` ({key: formatted text}); they fill the caption's
     `{{key}}` placeholders and are kept in the sidecar's `numbers`. The PNG is rendered first and its margins checked
-    (D172): a figure with a blank band wider than MARGIN_MAX_MM on any side raises MarginError and writes nothing."""
+: a figure with a blank band wider than MARGIN_MAX_MM on any side raises MarginError and writes nothing."""
     buf = io.BytesIO()
     box = save_box(fig)
     fig.savefig(buf, format="png", **box)
@@ -159,9 +159,9 @@ def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Pa
     fig._tg_margins = mc.as_dict()
     if not mc.ok:
         plt.close(fig)
-        raise MarginError(f"{spec.id}: blank band beyond {MARGIN_MAX_MM} mm (D172): "
+        raise MarginError(f"{spec.id}: blank band beyond {MARGIN_MAX_MM} mm: "
                           + ", ".join(f"{k} {v:.1f}" for k, v in mc.bands_mm.items() if v > MARGIN_MAX_MM))
-    try:  # G8 (T168): the one top gap and plot-to-legend gap, measured on this PNG's ink
+    try:  #  : the one top gap and plot-to-legend gap, measured on this PNG's ink
         fig._tg_spacing = spacing.check(fig, png, skip if skip else None)
     except spacing.SpacingError as e:
         plt.close(fig)

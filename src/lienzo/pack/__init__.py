@@ -1,4 +1,4 @@
-"""The style pack in force (T226, D202): `packs/<name>/` of the workspace, named in `config/workspace.yaml`.
+"""The style pack in force: `packs/<name>/` of the workspace, named in `config/workspace.yaml`.
 
 A pack holds one user's style and nothing else: style profiles (type scale, weights, palettes and their roles, switch
 defaults), the palettes the user made or combined, the Custom combination, and the rules learnt from the user's own
@@ -9,12 +9,12 @@ core and projects reach the pack in force without naming it. Its `pack.yaml` say
     profiles: [<profile>]        # style profiles, each a module packs/<name>/<profile>.py
     base_profile: <profile>      # the profile whose palette roles, type and inks the core's shared furniture reads
                                  # (signature, role tagging, the palette tab); none: the house style only
-    proposals: proposals         # module with the pack's colour proposals: PROPOSALS, report(), TUNED, INTERPOLATED
-    adapted: adapted             # module with the pack's own palettes: ENGINE, ADAPTED, OPTIONS, subject(), name()
+    proposals: proposals         # module with the pack's colour proposals: PROPOSALS, report, TUNED, INTERPOLATED
+    adapted: adapted             # module with the pack's own palettes: ENGINE, ADAPTED, OPTIONS, subject, name
     custom: custom               # module with CUSTOM, ROLES and build(choice): its Custom; absent: no Custom
     house_switches: {signature: bold}   # switch defaults of the house profile
 
-Each module is optional: `optional("proposals")` is None for a pack without one. `lienzo pack new <name>` (T227)
+Each module is optional: `optional("proposals")` is None for a pack without one. `lienzo pack new <name>`
 writes a blank pack: `pack.yaml`, an empty `rules.md` and a Custom with no palette chosen for any role (greyscale),
 offering only lienzo's public library (`lienzo.proposals`). A pack is private to its owner; the
 core never stores one. The functions below have names no pack module may take (a submodule's name would hide a

@@ -1,4 +1,4 @@
-# Source of `colors.json` (T185)
+# Source of `colors.json`
 
 - Book: Sanzo Wada, *A Dictionary of Colour Combinations* (Seigensha): 159 colours, 348 combinations of 2-4 colours.
 - Data: `colors.json` from https://github.com/mattdesl/dictionary-of-colour-combinations, commit

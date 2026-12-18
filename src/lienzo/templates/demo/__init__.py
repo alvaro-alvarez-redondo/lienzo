@@ -1,4 +1,4 @@
-"""The demo project (lienzo demo, T228): two figures on lienzo's generic synthetic input, to try the engine end to end
+"""The demo project (lienzo demo): two figures on lienzo's generic synthetic input, to try the engine end to end
 in a new workspace. The data are random and say nothing about anything."""
 
 from __future__ import annotations

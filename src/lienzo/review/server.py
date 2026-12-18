@@ -48,7 +48,7 @@ def save(path: Path, data: dict) -> None:
 
 
 def check_regions(regions, versions: set) -> list:
-    """Region comments (T113): [{id, version, x, y, w, h, comment, timestamp}], coordinates as fractions of the image."""
+    """Region comments: [{id, version, x, y, w, h, comment, timestamp}], coordinates as fractions of the image."""
     if not isinstance(regions, list) or len(regions) > 200:
         raise ValueError("regions must be a list (at most 200)")
     out = []
@@ -83,7 +83,7 @@ def upsert(data: dict, figure: str, version: str, comment: str, status: str = "o
 
 def with_defaults(data: dict, man: dict) -> dict:
     """Every figure gets an `all` entry whose `preferred_version` is the chosen one or, by default, the newest version
-    (`preferred_source`: `chosen` / `default`; T114)."""
+    (`preferred_source`: `chosen` / `default`)."""
     for f in man["figures"]:
         e = next((x for x in data["entries"] if x["figure"] == f["id"] and x["version"] == "all"), None)
         if e is None:
@@ -109,7 +109,7 @@ def make_handler(man: dict, path: Path, round_name: str):
             k += 1
         public["figures"].append({**{x: f[x] for x in ("id", "title", "label", "kind", "short", "newest", "pub_caption")},
                                   "versions": vs})
-    known = {f["id"]: {x for v in f["versions"] for x in [v["id"], *v.get("aliases", [])]} | {"all"}  # T122: old ids stay valid
+    known = {f["id"]: {x for v in f["versions"] for x in [v["id"], *v.get("aliases", [])]} | {"all"}  # old ids stay valid
              for f in man["figures"]}
 
     class Handler(BaseHTTPRequestHandler):

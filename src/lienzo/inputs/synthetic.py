@@ -2,7 +2,7 @@
 anything; figures built from them carry a «SYNTHETIC DATA» mark.
 
 The core has one generic stand-in, `synthetic_demo` (units, categories, years and values, with gaps), used by the
-demo project. A project adds its own with a `SYNTHETIC` dict {pin name: generator} in its package (T228)."""
+demo project. A project adds its own with a `SYNTHETIC` dict {pin name: generator} in its package."""
 
 from __future__ import annotations
 

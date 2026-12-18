@@ -26,7 +26,7 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     style.apply(spec.style)
     cache = {} if cache is None else cache
     data, prints = {}, {}
-    prepare = projects.hook(spec.work, "prepare_input", lambda name, raw: raw)   # T226: the project's data switches
+    prepare = projects.hook(spec.work, "prepare_input", lambda name, raw: raw)   # the project's data switches
     for name in spec.inputs:
         if name not in cache:
             cache[name] = inputs.load(name)
@@ -35,23 +35,23 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     fig = spec.build_function()(data, spec)
     tag = style.variant_tag(spec.style)
     from lienzo.kinds import signature
-    if spec.stamp and stamp and not signature.bold():  # T146, G2: no «Internal draft» line on a bold figure
+    if spec.stamp and stamp and not signature.bold():  # no «Internal draft» line on a bold figure
         stamp_mark(fig, spec.stamp + (f", {tag}" if tag else ""))
     left = projects.hook(spec.work, "unfiltered", lambda names: [])(spec.inputs)
-    if left:  # a precomputed layer a data switch cannot reach: say so on the figure (the project's words, T227)
+    if left:  # a precomputed layer a data switch cannot reach: say so on the figure (the project's words)
         fig.text(0.01, 0.998, projects.hook(spec.work, "UNFILTERED_NOTE", UNFILTERED_NOTE), ha="left",
                  va="top", fontsize=6, color=style.MUTED, fontstyle="italic", gid="tg-switch-note")
         fig._tg_unfilterable = left
     finish_text(fig)
     from lienzo.kinds import signature
-    if signature.bold():  # T138, B1: type by role, set before the layout is frozen
+    if signature.bold():  # type by role, set before the layout is frozen
         signature.retype(fig)
     freeze_layout(fig)
-    spacing.fit_legend(fig)  # G8 (T168): the one plot-to-legend gap
-    if signature.bold():  # B2: the top rule, G8's top gap above the highest ink
+    spacing.fit_legend(fig)  #  : the one plot-to-legend gap
+    if signature.bold():  # the top rule, the top gap above the highest ink
         signature.masthead(fig)
     prof = style._profile(spec.style)
-    fig._tg_switches = ({k: style.switch(k, spec.style) for k in getattr(prof, "SWITCHES", {})}   # T227: the profile's
+    fig._tg_switches = ({k: style.switch(k, spec.style) for k in getattr(prof, "SWITCHES", {})}   # the profile's
                         if spec.style != "house" else None)
     if prof is not None and hasattr(prof, "PRINT"):  # the profile's print box: no text under its floor
         pc = checks.print_size(fig, prof.WIDTH_MM[spec.width], prof.PRINT["max_height_mm"], prof.PRINT["floor_pt"],
@@ -63,7 +63,7 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     if inspect is not None:
         inspect(fig)
     written = export.save(fig, spec, prints, out_root)
-    if out_root is None:  # T164: the sidecar names the revision the image is (unchanged image: the same revision)
+    if out_root is None:  # the sidecar names the revision the image is (unchanged image: the same revision)
         _mark_revision(spec, written)
     stable = latest.refresh(spec, written, prints, out_root)
     return written + ([stable] if stable else [])
@@ -87,7 +87,7 @@ def _mark_revision(spec: registry.Spec, written: list[Path]) -> None:
 
 
 def freeze_layout(fig, digits: int = 6) -> None:
-    """Lay the figure out as its PNG is saved and fix every axes there, rounded to 1e-6 of the figure (T130).
+    """Lay the figure out as its PNG is saved and fix every axes there, rounded to 1e-6 of the figure.
     The constrained layout is run again by every save, in that save's context (dpi, tight box), so PNG, SVG and
     PDF each got a slightly different layout; and the solver's last digits change from run to run (its internal
     order follows memory addresses), so a rebuild gave another image. Frozen, the three formats share the PNG's
@@ -126,7 +126,7 @@ def finish_text(fig) -> None:
             new = style.figure_text(txt)
             if new != txt:
                 t.set_text(new)
-            if OTHER.match(new):  # T146, G4: a grouped row or key «Other (n)» is always in italics
+            if OTHER.match(new):  # a grouped row or key «Other (n)» is always in italics
                 t.set_fontstyle("italic")
 
 
@@ -169,10 +169,10 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                    help="a switch of the figure's style profile for this run; output goes to a variant folder")
     sub.add_parser("check")
-    rc = sub.add_parser("record", help="record a revision (r1, r2, …) of every figure whose built image changed (T164)")
+    rc = sub.add_parser("record", help="record a revision (r1, r2, …) of every figure whose built image changed")
     rc.add_argument("--work", required=True)
     rc.add_argument("--why", required=True, help="one line: the review round or rule behind the change")
-    mc = sub.add_parser("map-comments", help="copy comment rounds with engine tags mapped to revisions (T164)")
+    mc = sub.add_parser("map-comments", help="copy comment rounds with engine tags mapped to revisions")
     mc.add_argument("folder", type=Path, help="the comments folder; copies go to <folder>/mapped/")
     sh = sub.add_parser("sheet", help="before/after sheet of a work (images to compare in paths.local.yaml)")
     sh.add_argument("--work", required=True)
@@ -185,8 +185,8 @@ def main(argv: list[str] | None = None) -> int:
     rv.add_argument("--static", type=Path, metavar="DIR",
                     help="write the page as a folder that opens with a double click (no server); comments/ is never touched")
     rv.add_argument("--artifact", type=Path, metavar="DIR",
-                    help="write the phone page (T221) as DIR/index.html and its images, for a private Claude artifact")
-    fr = sub.add_parser("file-rounds", help="file the rounds read from the phone page's db (T221) in COMMENTS")
+                    help="write the phone page as DIR/index.html and its images, for a private Claude artifact")
+    fr = sub.add_parser("file-rounds", help="file the rounds read from the phone page's db in COMMENTS")
     fr.add_argument("dump", type=Path, help="a text file with db_list's lines for the collection `sent`")
     fr.add_argument("comments", type=Path, help="the figure_review/comments/ folder")
     ct = sub.add_parser("contact", help="contact sheet (PDF) of built figures whose manuscript starts with --match")
@@ -194,18 +194,18 @@ def main(argv: list[str] | None = None) -> int:
     ct.add_argument("--match", default="proposal")
     ct.add_argument("--name", default="new_figures")
     ct.add_argument("--out", type=Path)
-    rf = sub.add_parser("reference", help="freeze or check the reference images of a reorganisation (T226)")
+    rf = sub.add_parser("reference", help="freeze or check the reference images of a reorganisation")
     rf.add_argument("action", choices=("freeze", "check"))
     rf.add_argument("file", type=Path)
     rf.add_argument("--work", action="append", default=[], help="works to freeze (repeatable)")
     rf.add_argument("--variant", action="append", default=[], metavar="KEY=VALUE[,KEY=VALUE]",
                     help="a variant besides the defaults (repeatable)")
-    pk = sub.add_parser("pack", help="style packs (T227)")
+    pk = sub.add_parser("pack", help="style packs")
     pks = pk.add_subparsers(dest="action", required=True)
     pn = pks.add_parser("new", help="a blank pack: pack.yaml, an empty rules.md, a Custom with every role greyscale")
     pn.add_argument("name")
     pn.add_argument("--use", action="store_true", help="make it the pack in force (config/workspace.yaml)")
-    sub.add_parser("demo", help="copy the demo project (two figures on synthetic data) into projects/demo/ (T228)")
+    sub.add_parser("demo", help="copy the demo project (two figures on synthetic data) into projects/demo/")
     a = ap.parse_args(argv)
     if a.cmd == "demo":
         from lienzo import scaffold

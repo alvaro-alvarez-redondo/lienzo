@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Figure review</title>
-<!-- T188: written anew on the Human Interface Guidelines (design note: docs/review_page_design-26_12_15a-en.md).
+<!-- Written on Apple's Human Interface Guidelines.
      Self-contained: system fonts, no web resources, works from file:// and from `tg review`. -->
 <style>
 /* ---------- tokens: semantic colours, light and dark (every text pair WCAG AA, checked in the design note) ---- */
@@ -105,19 +105,19 @@ details.card[open] > summary { margin-bottom: 4px; }
 .bar .trail { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .bar .states { min-width: 0; max-width: 40vw; }
 .bar .btn { min-height: 30px; height: 30px; min-width: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
-.bar .btn.icon { width: 32px; padding: 0; }   /* T197: a 40 px bar; 30-32 px controls (above WCAG's 24 px minimum) */
+.bar .btn.icon { width: 32px; padding: 0; }   /* a 40 px bar; 30-32 px controls (above WCAG's 24 px minimum) */
 
 /* ---------- layout: sidebar · content ---------- */
-/* T197: the window does not scroll; the sidebar and the main pane each scroll on their own (T195 had joined them).
+/* the window does not scroll; the sidebar and the main pane each scroll on their own (had joined them).
    Every row is a fixed-size box: a 32 x 32 lead cell, centred by grid on both axes, holds the palette chip or the
-   figure label, so chips and labels share one centre line, and the selection fills the row's own box (T195). */
+   figure label, so chips and labels share one centre line, and the selection fills the row's own box. */
 html, body { height: 100%; }
 body { overflow: hidden; }
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: calc(100vh - var(--bar-h)); }
 .sidebar { min-width: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--sidebar);
            border-right: 1px solid var(--separator); }
 .sidenav { padding: 4px 0 16px; }
-.sidebar .gh { height: 0; border-top: 1px solid var(--separator); margin: 6px 10px; }   /* T207: a line, no title */
+.sidebar .gh { height: 0; border-top: 1px solid var(--separator); margin: 6px 10px; }   /* a line, no title */
 .sidebar .gh:first-child { border-top: 0; margin: 0; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
 .row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center;
@@ -127,7 +127,7 @@ body { overflow: hidden; }
 .row[aria-current="page"] { background: var(--accent-fill); color: var(--on-accent); }
 .row .lead { display: grid; place-items: center; width: 32px; height: 32px; }
 .row .short { display: block; font-weight: 600; font-size: 12px; line-height: 1; white-space: nowrap;
-              transform: translate(var(--dx, 0px), var(--label-shift, 0px)); }   /* the ink centred: labelShift() */
+              transform: translate(var(--dx, 0px), var(--label-shift, 0px)); }   /* the ink centred: labelShift */
 .row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .meta { display: inline-flex; align-items: center; font-size: 12px; }
 .ico { display: block; flex: 0 0 auto; }
@@ -153,7 +153,7 @@ body { overflow: hidden; }
 .grip::before { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 1px; background: var(--separator); }
 .grip::after { content: ""; position: absolute; top: 0; bottom: 0; left: -14px; right: -14px; }   /* 44 px hit area */
 .grip:hover::before, .grip:focus-visible::before { width: 3px; left: 6px; background: var(--accent); }
-.inspector { position: sticky; top: 0; max-height: calc(100vh - var(--bar-h) - 60px);   /* T207: the pane's padding */
+.inspector { position: sticky; top: 0; max-height: calc(100vh - var(--bar-h) - 60px);   /* the pane's padding */
              overflow-y: auto; min-width: 0; padding: 2px 2px 8px; }
 .fhead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; }
 .title { font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; margin-top: 2px; }
@@ -179,7 +179,7 @@ body { overflow: hidden; }
 .pane .cap { font-size: 12px; color: var(--label-2); padding: 8px 12px; border-bottom: 1px solid var(--separator);
              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage { position: relative; overflow: hidden; height: 60vh; min-height: 300px; background: #FFFFFF; user-select: none;
-         touch-action: pan-y; }   /* T222: one finger scrolls the page; two fingers zoom the figure (setupStage) */
+         touch-action: pan-y; }   /* one finger scrolls the page; two fingers zoom the figure (setupStage) */
 .stage.zoomed { cursor: grab; }
 .stage.dragging { cursor: grabbing; }
 .stage.marking { cursor: crosshair; touch-action: none; }   /* marking, a mode the button starts, takes one finger */
@@ -236,7 +236,7 @@ kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px 
 .sw { display: inline-block; flex: 0 0 auto; width: 28px; height: 28px; border-radius: 6px; background: var(--c);
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); vertical-align: middle; }
 .proposed .sw { width: 20px; height: 20px; }
-.changes { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }   /* T223: the tuned build's changes */
+.changes { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }   /* the tuned build's changes */
 .changes li { padding: 6px 0; border-top: 1px solid var(--separator); }
 .changes .sw { width: 16px; height: 16px; vertical-align: -3px; border-radius: 4px; }
 .pickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; font-size: 13px; }
@@ -247,11 +247,11 @@ kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px 
 .exbar select { flex: 1 1 14em; min-width: 0; }
 .exfig { background: #FFFFFF; border: 1px solid var(--separator); border-radius: 9px; padding: 8px; min-height: 120px; }
 .exfig svg, .exfig img { display: block; width: 100%; height: auto; }
-.from { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }   /* T207: Custom */
+.from { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }   /* Custom */
 .from select { min-height: 32px; }
-.exfig.placeholder { border: 2px dashed var(--orange, #C26A00); opacity: .7; }   /* T207 (11): engine colours stand in */
+.exfig.placeholder { border: 2px dashed var(--orange, #C26A00); opacity: .7; }   /* (11): engine colours stand in */
 p.placeholder { font-size: 12px; font-weight: 600; color: var(--orange, #C26A00); margin: 0 0 6px; }
-.hexin { display: inline-flex; align-items: center; gap: 6px; }   /* T207 (10): a colour typed as a hex code */
+.hexin { display: inline-flex; align-items: center; gap: 6px; }   /* a colour typed as a hex code */
 .hexin input[type="text"] { width: 8.5em; min-height: 32px; font-variant-numeric: tabular-nums; }
 .hexin input[aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
 .exnone { min-height: 120px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px;
@@ -294,9 +294,9 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
 @media (max-width: 700px) {
   body { overflow: auto; }
   .app { height: auto; }
-  .sidebar { max-height: 40vh; overscroll-behavior-y: auto; }   /* T222: at the list's end a swipe goes on to the page */
+  .sidebar { max-height: 40vh; overscroll-behavior-y: auto; }   /* at the list's end a swipe goes on to the page */
   .content { overflow: visible; }
-  .stage { height: auto; min-height: 0; aspect-ratio: 4 / 3; }   /* T222: until sizeStages() sets the image's own ratio */
+  .stage { height: auto; min-height: 0; aspect-ratio: 4 / 3; }   /* until sizeStages sets the image's own ratio */
   .bar { height: auto; flex-wrap: wrap; padding: 6px 10px; row-gap: 4px; }
   .bar .lead { flex-basis: 100%; }
   .bar .trail { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; }
@@ -344,21 +344,21 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
 <script id="tg-data" type="application/json">null</script>
 <script id="tg-model">
 "use strict";
-/* The comment model (T188): pure functions over the manifest and a round's feedback, no page access, so the tests run
+/* The comment model: pure functions over the manifest and a round's feedback, no page access, so the tests run
    them under Node. A round file:
      {format, round, work, round_status, reviewer, created, updated[, submitted], entries, proposal_comments}
-   entries (unchanged since T113): {figure, version, comment, status, timestamp}; a figure's `all` entry also holds
+   entries (unchanged): {figure, version, comment, status, timestamp}; a figure's `all` entry also holds
      preferred_version, preferred_source and regions [{id, version, x, y, w, h, comment, timestamp}].
-   proposal_comments (format 2, T188): one per proposal, palette or colour of a colour proposal:
+   proposal_comments (format 2): one per proposal, palette or colour of a colour proposal:
      {level: proposal|palette|colour, proposal, proposal_name, palette, palette_source, position, hex, colour_name,
       comment, status, timestamp}; palette and the colour fields are null above their level; position counts from 1.
    Files without `format` are format 1: they load as they are, and the page never writes them back.
-   T195 adds one optional field to a colour item, `new_hex`: a colour the reviewer proposes in place of `hex` (null or
+adds one optional field to a colour item, `new_hex`: a colour the reviewer proposes in place of `hex` (null or
    absent: none). The palette itself is never changed; files without it read as before.
-   T207 adds `custom_palettes` to a round: {palette: proposal key ("" the engine)}, the proposal each palette of the
+adds `custom_palettes` to a round: {palette: proposal key ("" the engine)}, the proposal each palette of the
    «Custom» combination is taken from (absent: every palette from the engine); its comments are proposal «custom».
-   T208: a value may also name one of Custom's own palettes (M.custom_options, a key of the pack's); absent, a role
-   with a default option of its own takes it. T226 (D202): a role with neither is
+a value may also name one of Custom's own palettes (M.custom_options, a key of the pack's); absent, a role
+   with a default option of its own takes it.  : a role with neither is
    greyscale (M.grey), the neutral start of a pack with no Custom; the value "grey" names it. */
 const TG = (() => {
   const FORMAT = 2;
@@ -392,7 +392,7 @@ const TG = (() => {
     d.proposal_comments = (Array.isArray(d.proposal_comments) ? d.proposal_comments : [])
       .filter((c) => c && typeof c.proposal === "string");
     for (const c of d.proposal_comments) c.comment = str(c.comment);
-    const cp = d.custom_palettes;                 // T207
+    const cp = d.custom_palettes;
     d.custom_palettes = cp && typeof cp === "object" && !Array.isArray(cp) ? cp : {};
     if (!d.round_status) d.round_status = "in_progress";
     return d;
@@ -423,7 +423,7 @@ const TG = (() => {
     while (k > 0 && f.versions[k].id.startsWith("compare-")) k--;
     return Math.max(k, 0);
   }
-  function canon(f, vid) {           // an id recorded before T122/T164 resolves to the version it now names
+  function canon(f, vid) {           // an id recorded / resolves to the version it now names
     if (!vid || f.versions.some((v) => v.id === vid)) return vid;
     const v = f.versions.find((x) => (x.aliases || []).includes(vid));
     return v ? v.id : vid;
@@ -466,13 +466,13 @@ const TG = (() => {
   function total(fb, man) {
     return man.figures.reduce((n, f) => n + figureCount(fb, f.id), 0) + fb.proposal_comments.filter(said).length;
   }
-  /* T207 (10): a typed colour: «#A84830», «a84830», «#A84» -> «#A84830»; anything else null. */
+  /* a typed colour: «#A84830», «a84830», «#A84» -> «#A84830»; anything else null. */
   function hexOf(s) {
     const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(str(s).trim());
     if (!m) return null;
     return "#" + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1]).toUpperCase();
   }
-  /* T195: a proposed colour for one colour of a palette (ref names the colour); null withdraws it. */
+  /* a proposed colour for one colour of a palette (ref names the colour); null withdraws it. */
   function setEdit(fb, ref, hex) {
     const c = findProposal(fb, ref.proposal, ref.palette, ref.position) || setProposal(fb, ref, "");
     c.new_hex = hex ? hex.toUpperCase() : null; c.timestamp = now();
@@ -485,7 +485,7 @@ const TG = (() => {
     return out;
   }
 
-  /* T195: colour arithmetic of the engine (style.checks, the base profile), so a figure's example is redrawn with a
+  /* colour arithmetic of the engine (style.checks, the base profile), so a figure's example is redrawn with a
      proposal, and with proposed colours, as the engine would draw it. Tested against Python. */
   const lin = (h) => [1, 3, 5].map((i) => { const s = parseInt(h.slice(i, i + 2), 16) / 255;
     return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
@@ -521,7 +521,7 @@ const TG = (() => {
   }
   const rule0 = (hue, amountL) => lchHex(amountL[0], 0.008, hue);   // the base profile's _rule(0, hue, chroma)
   /* The colour a role takes in palette set P = {rows: {name: [hex…]}, names: {name: [slot…]}, keep: Set of rows to
-     leave as drawn, amount_l, map}; null: leave the element as drawn. T228: `map` (the pack's, M.paint) says which
+     leave as drawn, amount_l, map}; null: leave the element as drawn. `map` (the pack's, M.paint) says which
      palette row a role's category takes: {category: {row, by: "name" | "index", skip: [slot…], special: {slot:
      [row, i]}} or {ramps: {slot: row}}}. */
   function paint(role, P) {
@@ -612,11 +612,11 @@ if (typeof module !== "undefined") module.exports = TG;
 <script>
 "use strict";
 /* The page. Static mode (`tg review --static`): manifest embedded above; drafts in this browser (localStorage);
-   «Save» downloads the round (T197, D197; «saving» below). Server mode (`tg review`): manifest and comments
+   «Save» downloads the round («saving» below). Server mode (`tg review`): manifest and comments
    through /api/*. */
 const EMB = JSON.parse(document.getElementById("tg-data").textContent);
 const STATIC = EMB !== null;
-/* T221 (D200): the same page as a private Claude artifact for the phone (`review.artifact`). The draft round is also
+/*  : the same page as a private Claude artifact for the phone (`review.artifact`). The draft round is also
    kept in the artifact's db (`review/draft`), so it survives a reload and follows the reviewer to another device;
    «Send» stores the round as `sent/<file stem>`, the object a download would hold. Nothing reads `sent` by itself:
    a session files it in comments/ when the reviewer asks. */
@@ -654,7 +654,7 @@ const reviewer = () => store.get("tg-review-reviewer") || memName;
 const fileName = () => (STATIC ? `feedback-${M.round}-${TG.slug(reviewer())}.json` : `feedback-${M.round}.json`);
 const typing = (el) => !!el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" || el.tagName === "SELECT" || el.isContentEditable);
 const pkeyOf = (p) => p.key || "engine";
-/* T195 (7): interface icons as inline SVG in the text colour, never emoji or pictographic characters. */
+/* (7): interface icons as inline SVG in the text colour, never emoji or pictographic characters. */
 const svgIcon = (d, size, extra) => `<svg class="ico" viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true" focusable="false"${extra || ""}>${d}</svg>`;
 const ICON = {
   star: (s) => svgIcon('<path fill="currentColor" d="M8 1.3l2.03 4.12 4.55.66-3.29 3.21.78 4.53L8 11.68l-4.07 2.14.78-4.53L1.42 6.08l4.55-.66z"/>', s || 14),
@@ -671,7 +671,7 @@ function today() {
 function paintBar() {
   const st = FB.round_status === "submitted" ? "Finished" : "In progress";
   $("tSub").textContent = `${M.work.toUpperCase()} · Round ${M.round} · ${st}`;
-  document.title = `Figure review · ${M.work.toUpperCase()}`;      // T227: the project's name from the data
+  document.title = `Figure review · ${M.work.toUpperCase()}`;      // the project's name from the data
   $("tName").textContent = reviewer() || "Name…";
   $("tName").setAttribute("aria-label", `Reviewer: ${reviewer()}. Change the name`);
 }
@@ -709,7 +709,7 @@ function askName(change) {           // at start (no name yet) or from the toolb
   });
 }
 
-/* ---------- saving (T197, D197) ----------
+/* ---------- saving ----------
    Static mode: drafts stay in this browser (localStorage) as they are typed; «Save» downloads the round as a JSON file
    through the browser's ordinary download (any browser), marks it finished and starts an empty round; data files the
    downloaded file in comments/. Server mode (`tg review`): every comment goes to /api/feedback as it is typed. */
@@ -723,7 +723,7 @@ function touched(e) {
   renderIndex();
 }
 async function persist(e) {
-  if (STATIC) return ART ? dbDraft() : undefined;  // drafts: localStorage (touched), and the db (T221); the file: «Save»
+  if (STATIC) return ART ? dbDraft() : undefined;  // drafts: localStorage (touched), and the db; the file: «Save»
   if (!e || !e.figure) return;                     // proposal comments exist in static mode only
   try {
     const body = { figure: e.figure, version: e.version, comment: e.comment, status: e.status, reviewer: FB.reviewer };
@@ -746,7 +746,7 @@ function download(name, body) {     // an ordinary download: a Blob through <a d
 async function saveRound() {
   if (!STATIC) {
     if (!(await ask("Finish this review?", "The comments are already on the server; this marks the round as finished.", "Finish"))) return;
-    try {                                          // T190 (P11): a failed request says so
+    try {                                          //  : a failed request says so
       const r = await fetch("/api/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       if (!r.ok) throw new Error(await r.text());
       const j = await r.json(); FB.round_status = j.round_status; paintBar(); state("Saved; review marked as finished", "ok");
@@ -786,17 +786,17 @@ async function startRound() {
 function buildItems() {
   const ps = M.proposals || [];
   items = [...ps.map((p) => ({ type: "proposal", key: pkeyOf(p), p })),
-           ...(ps.length || Object.keys(M.grey || {}).length   // T207; T227: a blank pack shows its Custom alone
+           ...(ps.length || Object.keys(M.grey || {}).length   // ; a blank pack shows its Custom alone
              ? [{ type: "proposal", key: CUSTOM, get p() { return customProposal(); } }] : []),
            ...M.figures.map((f) => ({ type: "figure", f }))];
 }
-/* «Custom» (T207): each palette taken from the proposal the reviewer chooses (FB.custom_palettes), with the colours
-   proposed in that proposal's own panel; its colours can then be changed in Custom itself, as in any proposal (T207, 8).
+/* «Custom» : each palette taken from the proposal the reviewer chooses (FB.custom_palettes), with the colours
+   proposed in that proposal's own panel; its colours can then be changed in Custom itself, as in any proposal (8).
    Its figures are not built: the engine draws them from the saved choice. */
-const CUSTOM = "custom", EMPTY = "empty";        // T207 (11): «Empty», a palette with no colours, for instructions
-const GREY = "grey";                             // T226 (D202): a role with no palette chosen is greyscale
-/* T208: a pack may adapt the palettes Custom takes from its proposals (r.earth: same role, order and count, each
-   colour from a named subject); the proposals themselves are unchanged. T227: which proposal is the adaptation's
+const CUSTOM = "custom", EMPTY = "empty";        // (11): «Empty», a palette with no colours, for instructions
+const GREY = "grey";                             //  : a role with no palette chosen is greyscale
+/* a pack may adapt the palettes Custom takes from its proposals (r.earth: same role, order and count, each
+   colour from a named subject); the proposals themselves are unchanged. which proposal is the adaptation's
    own and how an adapted palette is named come from the pack (M.custom.adapted_from, adapted_suffix); a pack with
    none takes every palette as it is. Custom also offers palettes of its own for some roles (M.custom_options); one
    marked `default` is taken when the round names no choice for its role. */
@@ -809,7 +809,7 @@ function customChoice(role) {
   const d = customOptions(role).find((o) => o.default);
   return d ? d.key : undefined;
 }
-/* T227: the page's texts for Custom come from the pack (M.custom: character, eyebrow, about, changes_note); a pack
+/* the page's texts for Custom come from the pack (M.custom: character, eyebrow, about, changes_note); a pack
    that gives none, such as a blank one, gets these neutral ones. */
 const CUSTOM_TEXT = {
   character: "Each palette taken from the palettes you choose; a role with none chosen is greyscale",
@@ -819,7 +819,7 @@ const CUSTOM_TEXT = {
 const customText = (k) => { const t = (M.custom || {})[k]; return t == null ? CUSTOM_TEXT[k] : t; };
 function customProposal() {
   const base = M.proposals[0];
-  const baseRoles = base ? base.roles : Object.keys(M.grey || {}).map((role) => {   // T227: a pack with no proposals
+  const baseRoles = base ? base.roles : Object.keys(M.grey || {}).map((role) => {   // a pack with no proposals
     const o = customOptions(role)[0];
     return { role, names: o ? o.names : (M.grey[role] || []).map((_, i) => `colour ${i + 1}`) };
   });
@@ -836,7 +836,7 @@ function customProposal() {
     if (o) return { role: r0.role, colors: [...o.colors], names: o.names, subjects: o.subjects, from: o.key,
                     from_name: o.name, from_edited: false, source: `${o.name}: ${o.source}` };
     const q = M.proposals.find((x) => x.key === ch) || base;
-    if (!q) { const g = (M.grey || {})[r0.role] || [];        // T227: nothing to take it from: greyscale
+    if (!q) { const g = (M.grey || {})[r0.role] || [];        // nothing to take it from: greyscale
       return { role: r0.role, colors: [...g], names: r0.names, from: GREY, from_name: "Greyscale", from_edited: false,
                source: "Greyscale: no palette chosen for this role" }; }
     const r = q.roles.find((x) => x.role === r0.role);
@@ -846,7 +846,7 @@ function customProposal() {
              from_name: adaptedName(q), from_edited: Object.keys(ed).length > 0,
              source: `${adaptedName(q)}: ${e ? e.source : r.source}` };
   });
-  /* T224 (D201): Custom is the engine's default combination; taken whole (every palette from Custom itself) it shows
+  /*  : Custom is the engine's default combination; taken whole (every palette from Custom itself) it shows
      the engine's checks and every colour it changed (M.custom); with other palettes chosen, the next release runs them */
   const own = roles.every((r) => r.from === "custom"), mc = own ? M.custom : null;
   return { key: CUSTOM, name: "Custom", custom: true, version: null, checks: mc ? mc.checks : [], roles,
@@ -857,10 +857,10 @@ function renderIndex() {
   const nav = $("index");
   let html = "", group = null;
   items.forEach((it, k) => {
-    const g = it.type === "proposal" ? "Colour proposals" : "Figures";   // T207: groups parted by a line, no title
+    const g = it.type === "proposal" ? "Colour proposals" : "Figures";   // groups parted by a line, no title
     if (g !== group) { if (group) html += "</ul>"; group = g; html += `<div class="gh" role="separator" aria-label="${g}"></div><ul>`; }
     const on = k === cur ? ' aria-current="page"' : "";
-    if (it.type === "proposal") {          // T195: no count badge; the count is in the tooltip
+    if (it.type === "proposal") {          // no count badge; the count is in the tooltip
       const n = TG.proposalCount(FB, it.key);
       const mini = it.p.roles[0].colors.slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("");
       html += `<li><a class="row" href="#proposal-${esc(it.key)}" data-k="${k}"${on} title="${esc(it.p.name)}: ${esc(it.p.character)}${counted(n)}">
@@ -878,7 +878,7 @@ function renderIndex() {
 }
 /* The figure labels' ink centred on their box in every engine: the font's own metrics, read through a canvas, say
    where the capitals and digits sit in the 1-em line box and where each label's ink starts and ends; the label moves
-   by the whole pixels that centre its ink (Firefox and Chromium place the same font differently; T195). */
+   by the whole pixels that centre its ink (Firefox and Chromium place the same font differently). */
 function labelShift() {
   const els = document.querySelectorAll(".row .short");
   if (!els.length) return;
@@ -1067,10 +1067,10 @@ function geometry(st) {
   return { W, H, w: nw * s, h: nh * s };
 }
 function sizeStages() {               // the stage fills the main pane below its top edge, so «fit» needs no scrolling
-  /* T207: measured in the main pane (T197: it scrolls), down to its bottom padding, less the frame's 1 px border, in
+  /* measured in the main pane (it scrolls), down to its bottom padding, less the frame's 1 px border, in
      whole pixels: the stage had ignored the padding and the pane scrolled by 25 px with nothing to show. */
   const c = $("content"), ct = c.getBoundingClientRect().top, pad = parseFloat(getComputedStyle(c).paddingBottom) || 0;
-  /* T222: below 700 px the page scrolls, not this pane (overflow: visible), so its clientHeight is its whole height,
+  /* below 700 px the page scrolls, not this pane (overflow: visible), so its clientHeight is its whole height,
      the stage's own included: the stage grew to the page and the image sat centred in a white band. There the frame
      takes the image's own aspect ratio. */
   const flow = getComputedStyle(c).overflowY === "visible";
@@ -1113,7 +1113,7 @@ function setupStage(st) {
     zoomBy(ev.deltaY < 0 ? 1.15 : 1 / 1.15, ev.clientX - rc.left - rc.width / 2, ev.clientY - rc.top - rc.height / 2);
   }, { passive: false });
   st.addEventListener("pointerdown", (ev) => {
-    if (ev.button !== 0 || (ev.pointerType === "touch" && !marking)) return;   // T222: a finger scrolls; pinch below
+    if (ev.button !== 0 || (ev.pointerType === "touch" && !marking)) return;   // a finger scrolls; pinch below
     ev.preventDefault();
     if (typing(document.activeElement)) document.activeElement.blur();
     if (marking) return startRegion(st, ev);
@@ -1123,7 +1123,7 @@ function setupStage(st) {
     st.onpointermove = (e) => { Z.px = p0.px + e.clientX - x0; Z.py = p0.py + e.clientY - y0; applyZoom(); };
     st.onpointerup = () => { st.classList.remove("dragging"); st.onpointermove = null; st.onpointerup = null; };
   });
-  /* T222: two fingers zoom and pan the figure; a one-finger move is never cancelled, so it scrolls the page. */
+  /* two fingers zoom and pan the figure; a one-finger move is never cancelled, so it scrolls the page. */
   let P = null;
   const mid = (t) => { const rc = st.getBoundingClientRect();
     return { x: (t[0].clientX + t[1].clientX) / 2 - rc.left - rc.width / 2, y: (t[0].clientY + t[1].clientY) / 2 - rc.top - rc.height / 2 }; };
@@ -1165,8 +1165,8 @@ function startRegion(st, ev) {
 }
 addEventListener("resize", () => { sizeStages(); applyZoom(); });
 
-/* ---------- a colour proposal (T187; comments on the proposal, each palette and each colour, T188; an example
-   beside each palette and proposed colours, T195) ----------
+/* ---------- a colour proposal (comments on the proposal, each palette and each colour, an example
+   beside each palette and proposed colours) ----------
    The figures drawn with each proposal are the engine's own builds (`tg build --set palette=<key>`), listed among each
    figure's versions; choosing a proposal in the sidebar shows every figure with it. Nothing here changes a figure. */
 function renderProposal(it) {
@@ -1248,10 +1248,10 @@ function renderProposal(it) {
   $("pSave").onclick = () => saveChoice(p);
 }
 
-/* ---------- the example beside each palette (T195) ----------
+/* ---------- the example beside each palette ----------
    A main figure that uses the palette, as the engine drew it (figures/<figure>/example.js: its SVG with every colour
    named by role), redrawn here with the proposal's palettes and the reviewer's proposed colours (TG.paint).
-   T207: every figure that uses the palette is listed; one the page cannot redraw (raster parts, too large, colours
+every figure that uses the palette is listed; one the page cannot redraw (raster parts, too large, colours
    of its own: review.examples) shows the engine's own build with the proposal, which proposed colours do not change.
    «Custom» lists only the figures it can redraw: its figures are not built. */
 const exChoice = {};                                 // "proposal::palette" -> the figure shown
@@ -1285,7 +1285,7 @@ function loadExample(fid) {
 function paletteSet(it) {           // the palettes TG.paint draws with: the proposal's, with the proposed colours
   const p = it.p, rows = {}, names = {}, keep = new Set();
   for (const r of p.roles) {                       // Custom's colours already carry its sources' proposed colours
-    // T208: Custom's palettes are all repainted (one from the engine may come adapted)
+    // Custom's palettes are all repainted (one from the engine may come adapted)
     const ed = TG.edits(FB, it.key, r.role), engine = !p.custom && it.key === "engine";
     rows[r.role] = r.colors.map((c, i) => ed[i + 1] || c); names[r.role] = r.names || [];
     if (r.empty || (engine && !Object.keys(ed).length)) keep.add(r.role);   // the engine: as drawn (an empty palette too)
@@ -1299,7 +1299,7 @@ async function drawExample(it, ri) {
   if (want && [...s.options].some((o) => o.value === want)) s.value = want;
   const fid = s.value, f = items[figureItem(fid)].f, open = $("exopen-" + ri);
   if (open) open.textContent = `Open ${f.short} with ${it.p.name}`;
-  if (!isLive(fid, r.role)) {                      // T207: the engine's build of the figure with this proposal
+  if (!isLive(fid, r.role)) {                      // the engine's build of the figure with this proposal
     const v = f.versions.find((x) => x.id === (it.p.version || f.newest));
     box.innerHTML = v ? `<img src="${esc(v.url)}" alt="${esc(f.short)} drawn by the engine with ${esc(it.p.name)}">
       <p class="hint">The engine's own build with ${esc(it.p.name)}: this figure is not redrawn here, so proposed colours do not show in it.</p>`
@@ -1331,7 +1331,7 @@ function bindProposal(t, it, ri, pos, after) {
   t.oninput = () => { TG.setProposal(FB, r, t.value); touched(null); if (after) after(); };
 }
 
-/* ---------- the colour editor (T195): proposed variants, Wada's nearest named colours, a free picker ---------- */
+/* ---------- the colour editor: proposed variants, Wada's nearest named colours, a free picker ---------- */
 function variants(hex) {
   const [L, A, B] = TG.oklab(hex), C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI;
   const v = [["Lighter", TG.lchHex(Math.min(0.98, L + 0.08), C, h)], ["Darker", TG.lchHex(Math.max(0.15, L - 0.08), C, h)],
@@ -1347,7 +1347,7 @@ function colourField(it, ri) {
   if (!pos || pos > r.colors.length) { box.innerHTML = `<span class="label">A colour</span><div class="colour-empty">Select a colour above to comment on it or to propose another one.</div>`; return; }
   const hex = r.colors[pos - 1], rf = ref(it, ri, pos), name = (r.names || [])[pos - 1] || "";
   const now = () => (TG.findProposal(FB, it.key, r.role, pos) || {}).new_hex || null;
-  const others = [];                 // T207 (8): the colours proposed for this palette in the other panels
+  const others = [];                 // (8): the colours proposed for this palette in the other panels
   for (const c of FB.proposal_comments)
     if (c.palette === r.role && c.new_hex && c.proposal !== it.key && c.new_hex !== hex && !others.some(([, x]) => x === c.new_hex))
       others.push([`${c.proposal_name}, colour ${c.position}`, c.new_hex]);
@@ -1382,7 +1382,7 @@ function colourField(it, ri) {
   const hin = $("hexin-" + ri), hmsg = $("hexmsg-" + ri);
   const flag = (bad) => { hin.setAttribute("aria-invalid", String(bad)); hmsg.textContent = bad ? "Not a hex colour: type #RGB or #RRGGBB" : ""; };
   hin.oninput = () => { if (TG.hexOf(hin.value) || !hin.value.trim()) flag(false); };
-  hin.onchange = () => {             // T207 (10): applied on Enter or on leaving the field; an invalid code is not saved
+  hin.onchange = () => {             // applied on Enter or on leaving the field; an invalid code is not saved
     if (!hin.value.trim()) return flag(false);
     const x = TG.hexOf(hin.value);
     if (!x) return flag(true);
@@ -1411,9 +1411,9 @@ function marks(it, ri) {             // the dots on commented colours, proposed 
     <span class="txt">${esc(x.x.comment)}</span></li>`).join("");
   ul.querySelectorAll(".go").forEach((b) => { b.onclick = () => document.querySelector(`#pal-${ri} .well[data-pos="${b.dataset.pos}"]`).click(); });
 }
-async function saveChoice(p) {      // the chosen proposal and its comments, downloaded (T197)
+async function saveChoice(p) {      // the chosen proposal and its comments, downloaded
   const key = pkeyOf(p), out = $("pState"), name = `palettes-${stamp()}-${TG.slug(reviewer())}.json`;
-  /* T207: Custom also names the proposal each palette comes from, and carries what was said in those proposals'
+  /* Custom also names the proposal each palette comes from, and carries what was said in those proposals'
      panels about the palettes it takes (their proposed colours shape it). */
   const takes = (c) => c.proposal === key || (!!p.custom && p.roles.some((r) => r.from === c.proposal && r.role === c.palette));
   const body = { kind: "proposal_choice", format: TG.FORMAT, work: M.work, engine_release: M.engine,
@@ -1456,7 +1456,7 @@ document.addEventListener("keydown", (ev) => {
   M.figures = [...M.figures.filter((f) => f.kind === "manuscript"), ...M.figures.filter((f) => f.kind !== "manuscript")];
   buildItems();
   let artDraft = null;
-  if (ART) {                                       // T221: the db, if this view has it (null after 10 s: browser only)
+  if (ART) {                                       // the db, if this view has it (null after 10 s: browser only)
     $("tSave").textContent = "Send"; $("tSave").title = "Store the round for Claude, mark it finished and start an empty round";
     try {
       DB = await Promise.race([window.claude ? window.claude.use("db") : null, new Promise((r) => setTimeout(() => r(null), 10000))]);
@@ -1471,7 +1471,7 @@ document.addEventListener("keydown", (ev) => {
   }
   let saved = null;
   try { saved = JSON.parse(store.get(LSKEY()) || "null"); } catch (e) { saved = null; }
-  if (artDraft && TG.ROUND_RE.test(artDraft.round) && artDraft.round >= M.round) {   // T221: the newer draft wins
+  if (artDraft && TG.ROUND_RE.test(artDraft.round) && artDraft.round >= M.round) {   // the newer draft wins
     if (artDraft.round > M.round || !saved || saved.round !== artDraft.round || (artDraft.updated || "") >= (saved.updated || "")) saved = artDraft;
     M.round = artDraft.round;
   }

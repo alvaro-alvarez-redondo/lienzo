@@ -16,6 +16,11 @@ A **workspace** is any folder with `config/workspace.yaml` (`pack:`, `default_pr
 environment variable `LIENZO_WORKSPACE` names, else the nearest folder with that file from the current one upwards.
 The core names no pack and no project: it reaches them through `lienzo.pack` and `lienzo.projects`.
 
+**Settings.** A pack's `pack.yaml` may split every time axis at one year (`time_axis: {split, span, label, key,
+bar_key, colour_role}`; none by default) and name the months of revision labels (`months`, English by default).
+Relative paths in a project (outputs, inputs, comments) are read from the workspace, or from the folder `root` names
+in `config/paths.local.yaml`.
+
 **Checks.** Required for every figure: colour vision (colour-vision-deficiency and normal-vision separations,
 greyscale neighbours), contrast against the surface, minimum type size at print size, data integrity (pins, flow and
 ledger sums). Warnings only: lightness band and chroma floor. Everything else is a pack's rule.

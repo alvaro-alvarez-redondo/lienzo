@@ -1,4 +1,4 @@
-"""Figure registry: one YAML spec and one Python module per figure, side by side in projects/<work>/figures/ (T226)."""
+"""Figure registry: one YAML spec and one Python module per figure, side by side in projects/<work>/figures/ ."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class Spec:
     message: str
     caption: str
     inputs: list[str]
-    output: str | None = None  # folder relative to the thesis root; None writes to out/<work>/
+    output: str | None = None  # folder relative to the root (inputs.root); None writes to out/<work>/
     formats: list[str] = field(default_factory=lambda: ["png", "svg", "pdf"])
     width: str = "two_column"
     height_mm: float = 80
@@ -32,10 +32,10 @@ class Spec:
     stamp: str | None = None   # text of a discreet stamp the CLI adds (e.g. internal draft); `tg build --no-stamp` drops it
     replaces: str | None = None    # id of the figure this one redraws (e.g. a coauthor's figure)
     manuscript: str | None = None  # where the figure stands in a manuscript (e.g. «Figure 4»)
-    pub_caption: str | None = None  # the publication caption (T108, S10): <= 120 words, no internal provenance
+    pub_caption: str | None = None  # the publication caption: <= 120 words, no internal provenance
     deposit_tables: list = field(default_factory=list)  # data tables the figure needs in a deposit, † = tbc
-    placement: str | None = None   # proposed placement, ordering the contact sheet (S15): «main», «supplement»
-    review: str | None = None      # the reviewer's call on the review page (26_12_08a): «promoted» to a figure without a
+    placement: str | None = None   # proposed placement, ordering the contact sheet: «main», «supplement»
+    review: str | None = None      # the reviewer's call on the review page: «promoted» to a figure without a
                                    # number yet, or «relegated» to the suggested figures; `manuscript` is kept
     review_label: str | None = None  # the page's label of a promoted figure (default «Figure (promoted)»)
     path: Path | None = None

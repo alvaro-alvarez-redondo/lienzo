@@ -3,6 +3,8 @@ when it is first imported): a blank pack and the demo project, written by lienzo
 user's workspace is read."""
 
 import os
+
+os.environ.setdefault("MPLBACKEND", "Agg")
 import subprocess
 import sys
 import tempfile

@@ -1,4 +1,4 @@
-"""`lienzo pack new <name>` (T227, D202): a blank style pack, the neutral start of a new user; `lienzo demo` (T228):
+"""`lienzo pack new <name>` : a blank style pack, the neutral start of a new user; `lienzo demo` :
 the demo project, two figures on synthetic data, copied into the workspace.
 
 It writes `packs/<name>/` in the workspace with
@@ -22,7 +22,7 @@ from lienzo.style import custom
 NAME = re.compile(r"^[a-z][a-z0-9_-]*$")
 
 PACK_YAML = """\
-# Style pack «{name}» (lienzo pack new, T227, D202): one user's style, private to its owner. What it provides
+# Style pack «{name}» (lienzo pack new): one user's style, private to its owner. What it provides
 # (lienzo.pack):
 name: {name}
 profiles: []          # style profiles, each a module packs/{name}/<profile>.py; none yet: figures take the house style
@@ -37,7 +37,7 @@ None yet. A rule learnt from this pack's own review rounds goes here, with the r
 """
 
 CUSTOM_PY = '''\
-"""Custom of the pack «{name}» (lienzo pack new, T227, D202): one palette per colour role, each taken from lienzo's
+"""Custom of the pack «{name}» (lienzo pack new): one palette per colour role, each taken from lienzo's
 public library (`lienzo.proposals`: published palettes only, as published). A role with no palette chosen is drawn in
 greyscale, the neutral start. To choose one, name a published palette for the role in CHOICE (the review page lists
 those that fit each role); to change a colour of a chosen palette, add it to CHANGES with its old colour and why."""

@@ -64,12 +64,12 @@ def class_matrix(ax: plt.Axes, data: pl.DataFrame, row: str, col: str, value: st
     ext = (cols[0] - 0.5, cols[-1] + 0.5, len(rows) - 0.5, -0.5) if numeric else (-0.5, len(cols) - 0.5,
                                                                                   len(rows) - 0.5, -0.5)
     kw = dict(aspect="auto", interpolation="none", cmap=cmap, vmin=-0.5, vmax=len(colors) + 0.5)
-    if numeric and cols[0] <= 1960 and cols[-1] >= 1961:  # year columns crossing 1961: two images apart by the
-        # FAOSTAT break (T146, G1), at split() coordinates; finish the axis with time_axis(..., mapped=True)
-        from lienzo.kinds.axes import post_start, split
-        y0, y1, cut = cols[0], cols[-1], cols.index(1961)
+    from lienzo.kinds.axes import SPLIT, post_start, split
+    if numeric and SPLIT is not None and cols[0] < SPLIT <= cols[-1]:  # year columns crossing the pack's split year:
+        # two images apart by the axis's break, at split coordinates; finish the axis with time_axis(..., mapped=True)
+        y0, y1, cut = cols[0], cols[-1], cols.index(SPLIT)
         n = len(rows)
-        ax.imshow(grid[:, :cut], extent=(y0 - 0.5, 1960.5, n - 0.5, -0.5), **kw)
+        ax.imshow(grid[:, :cut], extent=(y0 - 0.5, SPLIT - 0.5, n - 0.5, -0.5), **kw)
         ax.imshow(grid[:, cut:], extent=(post_start(y0, y1, ax=ax, compressed=False),
                                          float(split(y1 + 0.5, y0, y1, ax=ax)), n - 0.5, -0.5), **kw)
         ax.set_xlim(y0 - 0.5, float(split(y1 + 0.5, y0, y1, ax=ax)))

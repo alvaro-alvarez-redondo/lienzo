@@ -1,11 +1,11 @@
-"""Reference images (T226): the pixel signatures a reorganisation of the engine must reproduce.
+"""Reference images: the pixel signatures a reorganisation of the engine must reproduce.
 
 `freeze(path, works, variants)` builds every figure of `works` once per variant into a temporary folder and writes
 their signatures (`revisions.signature`, decoded pixels) to `path`; `compare(path)` builds them again and lists every
 figure whose image differs. A variant is a set of switches (`{}`: the defaults). Builds go to a temporary folder,
 so neither `out/`, the stable images nor the revisions are touched.
 
-    tg reference freeze FILE [--work W ...] [--variant KEY=VALUE ...]
+    tg reference freeze FILE [--work W...] [--variant KEY=VALUE...]
     tg reference check FILE
 """
 

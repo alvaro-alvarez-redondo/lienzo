@@ -1,4 +1,4 @@
-"""House style: palettes, sizes and matplotlib defaults, neutral (T226, D202). Nothing here is specific to one figure
+"""House style: palettes, sizes and matplotlib defaults, neutral. Nothing here is specific to one figure
 or to one user: style profiles (type scale, palettes, switches) come from the pack in force (`lienzo.pack`),
 and the house profile takes its switch defaults from it too."""
 
@@ -45,14 +45,14 @@ RC = {
     "svg.fonttype": "none",
     "pdf.fonttype": 42,
     "savefig.dpi": 300,
-    "svg.hashsalt": setting("svg_hashsalt", "lienzo"),  # fixed SVG ids: the same SVG on every build (T227: workspace)
+    "svg.hashsalt": setting("svg_hashsalt", "lienzo"),  # fixed SVG ids: the same SVG on every build (workspace)
 }
 
 
-PROFILES = ("house", *pack.PROFILES)   # T226: the pack's profiles
+PROFILES = ("house", *pack.PROFILES)   # the pack's profiles
 # The house profile's switches, from the pack (`house_switches`, e.g. a signature).
 HOUSE_SWITCHES = pack.HOUSE_SWITCHES
-# Bold signature (T140): panel heads (letter chip and title) stand clear of their plot, for every kind.
+# Bold signature: panel heads (letter chip and title) stand clear of their plot, for every kind.
 BOLD_RC = {"axes.titlepad": 11.0}
 
 
@@ -65,7 +65,7 @@ def _profile(name: str):
 
 
 # Panel labels: None (house: a bare letter), "upper" -> «(A) Title», "lower" -> «(a) Title». A profile sets it with
-# PANEL_LABELS; apply() makes it current, and panel letters, legend keys and captions follow it.
+# PANEL_LABELS; apply makes it current, and panel letters, legend keys and captions follow it.
 PANEL_FORMATS = (None, "upper", "lower")
 panel_format: str | None = None
 _REF = re.compile(r"\(([a-lA-L](?:\s*[,\-–]\s*[a-lA-L])*)\)")
@@ -89,7 +89,7 @@ def panel_refs(text: str) -> str:
     return text
 
 
-# Switches (T108): a profile declares SWITCHES (defaults) and SWITCH_VALUES; OVERRIDES holds the values of one run
+# Switches: a profile declares SWITCHES (defaults) and SWITCH_VALUES; OVERRIDES holds the values of one run
 # (`tg build --set key=value`, or tests). switch(name) gives the value in force.
 OVERRIDES: dict = {}
 _current: str = "house"
@@ -139,7 +139,7 @@ def apply(profile: str = "house") -> None:
     prof = _profile(profile)
     if prof is not None:
         mpl.rcParams.update(prof.RC)
-    if hasattr(prof, "use_palette"):  # T187: a colour proposal for this build, or the engine's colours
+    if hasattr(prof, "use_palette"):  # a colour proposal for this build, or the engine's colours
         prof.use_palette(switch("palette", profile))
     if switch("signature", profile) == "bold":
         mpl.rcParams.update(BOLD_RC)
@@ -197,7 +197,7 @@ def journal_text(text: str, profile: str | None = None) -> str:
 
 def figure_text(text: str, profile: str | None = None) -> str:
     """journal_text for a text drawn in a figure. The house fonts (Arial, Franklin Gothic) have no «⁻» (U+207B), so
-    «⁻¹» is drawn as a mathtext superscript in the text's own font (T190, P6); captions keep «t ha⁻¹»."""
+    «⁻¹» is drawn as a mathtext superscript in the text's own font; captions keep «t ha⁻¹»."""
     text = journal_text(text, profile)
     if "⁻¹" in text and "$" not in text:
         text = text.replace("⁻¹", r"$\mathregular{^{-1}}$")

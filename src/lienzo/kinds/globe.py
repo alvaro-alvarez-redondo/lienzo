@@ -1,5 +1,5 @@
 """A world map frame: the whole globe in Equal Earth, with the signature's ocean, graticule
-and dotted disputed areas (S8, B5). Fills are the figure's own; this module draws only the frame around them."""
+and dotted disputed areas. Fills are the figure's own; this module draws only the frame around them."""
 
 from __future__ import annotations
 

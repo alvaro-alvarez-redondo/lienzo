@@ -52,7 +52,7 @@ def aggregate_series(ax: plt.Axes, x, y, *, line: bool = True) -> None:
     """An aggregate series (e.g. «All crops», the world) in its own panel, by the engine standard (the pack's base profile,
     «Aggregate emphasis»): a stronger fill (AGGREGATE_FILL) under a data-ink line of data weight. Its panel has the
     size of its members' panels; nothing is emphasised by width or size."""
-    cs = pack.base_profile()  # the pack's base profile (T226)
+    cs = pack.base_profile()  # the pack's base profile
     ax.fill_between(x, 0, y, color=cs.AGGREGATE_FILL, lw=0, zorder=1)
     if line:
         ax.plot(x, y, color=cs.DATA_INK, lw=cs.LW["data"], zorder=4)
@@ -62,7 +62,7 @@ def member_series(ax: plt.Axes, x, y, aggregate=None) -> None:
     """A member of an aggregate (e.g. one crop group): the light fill (COVERAGE_FILL) under a data-ink line, with
     the aggregate repeated as a dashed reference in AGGREGATE_REF when given."""
     from lienzo.kinds import signature
-    cs = pack.base_profile()  # the pack's base profile (T226)
+    cs = pack.base_profile()  # the pack's base profile
     ax.fill_between(x, 0, y, color=signature.coverage_fill(), lw=0, zorder=1)
     if aggregate is not None:
         ax.plot(x, aggregate, color=cs.AGGREGATE_REF, lw=cs.LW["data"], ls=cs.AGGREGATE_REF_LS, zorder=3)
