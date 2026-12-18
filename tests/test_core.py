@@ -1,4 +1,4 @@
-"""lienzo's core on its own (T228): a workspace with a blank pack and the demo project (conftest.py), and nothing else."""
+"""Lienzo's core on its own: a workspace with a blank pack and the demo project (conftest.py), and nothing else."""
 
 from __future__ import annotations
 

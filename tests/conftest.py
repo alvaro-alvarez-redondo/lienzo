@@ -1,5 +1,5 @@
 """The core's tests run in a workspace of their own, made before lienzo is imported here (lienzo reads the workspace
-when it is first imported): a blank pack and the demo project, written by lienzo's own commands (T228). Nothing of any
+when it is first imported): a blank pack and the demo project, written by lienzo's own commands. Nothing of any
 user's workspace is read."""
 
 import os

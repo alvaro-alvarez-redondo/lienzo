@@ -1,4 +1,4 @@
-"""T222 (2026-12-17, first run on a phone): the page would not scroll when a finger started on a figure, and
+"""On a phone the page would once not scroll when a finger started on a figure, and
 each figure sat in a white band about 1,000 px tall. The page's own stage code runs here in Node on stand-in elements,
 with the sizes measured on the phone layout (375 px wide: stage 350 px wide, #content 2,514 px tall, image 1600 x 1308)."""
 

@@ -1,4 +1,4 @@
-"""lienzo's public palette library: basic palettes only, each from one published source and as its authors
+"""Lienzo's public palette library: basic palettes only, each from one published source and as its authors
 publish it (`PUBLISHED`), with the publications they come from (`SOURCES`: citation, address, licence) and, for the
 palettes taken from photographs of named natural subjects, that subject (`SUBJECTS`). Open to any user. Okabe-Ito is
 also the house categorical palette (`style.CATEGORICAL`).

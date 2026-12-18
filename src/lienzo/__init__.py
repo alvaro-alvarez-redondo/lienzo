@@ -1,4 +1,4 @@
-"""lienzo: Layered, Iterative ENgine, from Zero to Output. Charts, maps, scientific figures, diagrams and illustrations,
+"""Lienzo: Layered, Iterative ENgine, from Zero to Output. Charts, maps, scientific figures, diagrams and illustrations,
 with review rounds; a style pack (`lienzo.pack`) and projects (`lienzo.projects`) beside the core.
 
 The workspace: the folder that holds `config/`, `packs/`, `projects/`, `out/` and `review/`. It is the
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-__version__ = "0.1.4"
+__version__ = "0.1.5"
 CORE = Path(__file__).resolve().parent
 
 

@@ -33,7 +33,7 @@ def _spread(a: float, b: float, n: int) -> list[float]:
 
 
 def grey(n: int, kind: str = CATEGORICAL) -> list[str]:
-    """n neutral greys for a role of `kind` (categorical, ramp or accent)."""
+    """N neutral greys for a role of `kind` (categorical, ramp or accent)."""
     if kind == ACCENT:
         return [_grey_hex(_ACCENT_L)] * n
     if kind == RAMP:

@@ -60,7 +60,7 @@ def load(path: Path | None = None) -> dict:
 
 def save(reg: dict, path: Path | None = None) -> None:
     path = path or REGISTRY
-    head = ("# Figure revisions (T164; README, «Versions»): written by `tg record`, never by hand. Per figure id, oldest\n"
+    head = ("# Figure revisions (README, «Versions»): written by `tg record`, never by hand. Per figure id, oldest\n"
             "# first. image: pixel signature of out/revisions/<id>/<rev>.png; aliases: old engine tags with that image.\n")
     body = yaml.safe_dump(dict(sorted(reg.items())), sort_keys=False, allow_unicode=True, width=120)
     tmp = path.with_suffix(".tmp")
@@ -172,7 +172,7 @@ def from_tags(work: str, tags: list[dict], review_root: Path, *, legacy_current:
             built = str(side.get("built", ""))[:10] or date.today().isoformat()
             _append(revs, spec.id, cur, store, date=built, engine=versions.to_tag(str(side.get("engine"))),
                     data=inputs.data_label() if inputs.uses_release(spec) else None,
-                    switches=side.get("switches") or "default", why="build before T164 (no review image)")
+                    switches=side.get("switches") or "default", why="build before revisions were recorded (no review image)")
         if legacy_current:
             for r in revs:
                 if legacy_current in r["aliases"]:
@@ -206,7 +206,7 @@ def map_round(data: dict, reg: dict) -> tuple[dict, list[str]]:
             e["preferred_version"] = m(e["figure"], e["preferred_version"])
         for r in e.get("regions") or []:
             r["version"] = m(e["figure"], r.get("version"))
-    out["mapped"] = {"from": "engine tags", "to": "figure revisions", "task": "T164"}
+    out["mapped"] = {"from": "engine tags", "to": "figure revisions"}
     return out, left
 
 
@@ -229,7 +229,7 @@ def write_latest_index(work: str, reg: dict | None = None) -> Path | None:
     folder = latest.target(next(s for s in registry.all_specs(work) if latest.target(s)))  # type: ignore[arg-type]
     out = folder.parent / "versions.md"
     lines = ["# Revision of each stable image", "",
-             "Written by `tg record` (graphics engine, T164). Revision · date · data; engine release in the last column.",
+             "Written by `lienzo record`. Revision · date · data; engine release in the last column.",
              "", "| Image | Figure | Revision | Engine |", "|---|---|---|---|"]
     lines += [f"| `{a}` | {b} | {c} | {d} |" for a, b, c, d in sorted(rows)]
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")

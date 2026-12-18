@@ -105,7 +105,7 @@ def rule_rows(dpi: float) -> int:
 
 
 def save_box(fig: plt.Figure) -> dict:
-    """savefig's box: the content's ink plus PAD_IN on every side; on a figure with a top rule (bold) the top edge
+    """Savefig's box: the content's ink plus PAD_IN on every side; on a figure with a top rule (bold) the top edge
     is the rule's own (no white above it, cut 0.1 pt inside its edge so the first pixel row is ink).
 : the box is measured on the ink, not on the artists' boxes, so every figure has the same
     outer margin: a text's box carries blank above and below its letters, and matplotlib's tight box leaves out the
@@ -161,7 +161,7 @@ def save(fig: plt.Figure, spec: Spec, fingerprints: dict[str, str], out_root: Pa
         plt.close(fig)
         raise MarginError(f"{spec.id}: blank band beyond {MARGIN_MAX_MM} mm: "
                           + ", ".join(f"{k} {v:.1f}" for k, v in mc.bands_mm.items() if v > MARGIN_MAX_MM))
-    try:  #  : the one top gap and plot-to-legend gap, measured on this PNG's ink
+    try:  # the one top gap and plot-to-legend gap, measured on this PNG's ink
         fig._tg_spacing = spacing.check(fig, png, skip if skip else None)
     except spacing.SpacingError as e:
         plt.close(fig)

@@ -49,7 +49,7 @@ def freeze(path: Path, works: list[str] | None, variants: list[dict]) -> dict:
         raise ValueError("reference freeze: no figure to freeze (no project, or projects without figures)")
     ref = {"frozen": date.today().isoformat(), "engine": versions.current(), "works": works,
            "variants": {_name(v): {"switches": v, "images": build_all(works, v)} for v in variants}}
-    head = ("# Reference images (T226): pixel signatures every reorganisation of the engine must reproduce.\n"
+    head = ("# Reference images: pixel signatures every reorganisation of the engine must reproduce.\n"
             "# Written by `tg reference freeze`; checked by `tg reference check`.\n")
     path.write_text(head + yaml.safe_dump(ref, sort_keys=False, width=140), encoding="utf-8", newline="\n")
     return ref

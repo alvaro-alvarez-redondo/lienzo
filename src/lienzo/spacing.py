@@ -1,4 +1,4 @@
-"""  : one vertical spacing in every figure, measured on the ink as the PNG shows it.
+"""One vertical spacing in every figure, measured on the ink as the PNG shows it.
 
 - **Top:** from the lower edge of the top rule to the first ink below it, `TOP_GAP_MM` (the tight head of Fig. 5,
   which the reviewer preferred): the masthead sets the rule there (`signature.masthead`), so blank the layout leaves above

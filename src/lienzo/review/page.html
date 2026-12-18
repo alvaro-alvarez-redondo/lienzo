@@ -616,7 +616,7 @@ if (typeof module !== "undefined") module.exports = TG;
    through /api/*. */
 const EMB = JSON.parse(document.getElementById("tg-data").textContent);
 const STATIC = EMB !== null;
-/*  : the same page as a private Claude artifact for the phone (`review.artifact`). The draft round is also
+/* the same page as a private Claude artifact for the phone (`review.artifact`). The draft round is also
    kept in the artifact's db (`review/draft`), so it survives a reload and follows the reviewer to another device;
    «Send» stores the round as `sent/<file stem>`, the object a download would hold. Nothing reads `sent` by itself:
    a session files it in comments/ when the reviewer asks. */
@@ -746,7 +746,7 @@ function download(name, body) {     // an ordinary download: a Blob through <a d
 async function saveRound() {
   if (!STATIC) {
     if (!(await ask("Finish this review?", "The comments are already on the server; this marks the round as finished.", "Finish"))) return;
-    try {                                          //  : a failed request says so
+    try {                                          // a failed request says so
       const r = await fetch("/api/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       if (!r.ok) throw new Error(await r.text());
       const j = await r.json(); FB.round_status = j.round_status; paintBar(); state("Saved; review marked as finished", "ok");
@@ -794,7 +794,7 @@ function buildItems() {
    proposed in that proposal's own panel; its colours can then be changed in Custom itself, as in any proposal (8).
    Its figures are not built: the engine draws them from the saved choice. */
 const CUSTOM = "custom", EMPTY = "empty";        // (11): «Empty», a palette with no colours, for instructions
-const GREY = "grey";                             //  : a role with no palette chosen is greyscale
+const GREY = "grey";                             // a role with no palette chosen is greyscale
 /* a pack may adapt the palettes Custom takes from its proposals (r.earth: same role, order and count, each
    colour from a named subject); the proposals themselves are unchanged. which proposal is the adaptation's
    own and how an adapted palette is named come from the pack (M.custom.adapted_from, adapted_suffix); a pack with
@@ -848,7 +848,7 @@ function customProposal() {
              from_name: adaptedName(q), from_edited: Object.keys(ed).length > 0,
              source: `${adaptedName(q)}: ${e ? e.source : r.source}` };
   });
-  /*  : Custom is the engine's default combination; taken whole (every palette from Custom itself) it shows
+  /* Custom is the engine's default combination; taken whole (every palette from Custom itself) it shows
      the engine's checks and every colour it changed (M.custom); with other palettes chosen, the next release runs them */
   const own = roles.every((r) => r.from === "custom"), mc = own ? M.custom : null;
   return { key: CUSTOM, name: "Custom", custom: true, version: null, checks: mc ? mc.checks : [], roles,

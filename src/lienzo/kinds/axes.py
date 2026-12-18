@@ -12,7 +12,7 @@ from lienzo.kinds import signature
 
 def year_axis(ax: plt.Axes, start: int, end: int, ticks: Sequence[int] | None = None, step: int = 50,
               pad: float = 0.5, labels: bool = True) -> None:
-    """x axis over the years start..end (cells centred on whole years), ticks on round years."""
+    """X axis over the years start..end (cells centred on whole years), ticks on round years."""
     ax.set_xlim(start - pad, end + pad)
     ticks = list(ticks) if ticks is not None else list(range(int(np.ceil(start / step) * step), end + 1, step))
     ax.set_xticks(ticks)
@@ -131,7 +131,7 @@ def gap_width(y0: int | None = None, y1: int | None = None, *, ax: plt.Axes, com
 
 def split(x, y0: int | None = None, y1: int | None = None, *, ax: plt.Axes, compressed: bool = False,
           share: float = 0.15):
-    """x on the split time axis of `ax`: years before the split unchanged; the later ones moved past the break (and
+    """X on the split time axis of `ax`: years before the split unchanged; the later ones moved past the break (and
     scaled when compressed). Without a split, x as it is."""
     y0, y1 = _span(y0, y1)
     x = np.asarray(x, dtype=float)
@@ -142,7 +142,7 @@ def split(x, y0: int | None = None, y1: int | None = None, *, ax: plt.Axes, comp
 
 
 def compress(x, y0: int | None = None, y1: int | None = None, share: float = 0.15, *, ax: plt.Axes):
-    """x on the compressed, split time axis of `ax` (years before the split unchanged; the later ones past the
+    """X on the compressed, split time axis of `ax` (years before the split unchanged; the later ones past the
     break, scaled)."""
     return split(x, y0, y1, ax=ax, compressed=True, share=share)
 

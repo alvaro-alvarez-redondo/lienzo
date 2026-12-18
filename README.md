@@ -4,6 +4,21 @@
 illustrations in Python, with review rounds on a desktop page and a phone page. It starts from a blank canvas: a new
 user's colours are greyscale until they choose palettes.
 
+lienzo keeps the engine, a user's style and a work's figures apart. Each figure is a short spec plus a function that
+draws it with matplotlib; every build checks the finished figure for colour-vision safety, contrast and type size at
+print size, pins its data by checksum, and records a revision only when the image changes. A review page shows
+every version of each figure, so a reviewer can compare, comment and choose.
+
+## Install
+
+Python 3.12 or newer.
+
+```
+pip install git+https://github.com/alvaro-alvarez-redondo/lienzo@v0.1.5
+# or, in a uv project:
+uv add git+https://github.com/alvaro-alvarez-redondo/lienzo --tag v0.1.5
+```
+
 ## Layers
 
 | Layer | Where | What it holds |
@@ -26,8 +41,8 @@ minimum type size at print size (the profile's `PRINT`, else 6 pt with the figur
 colour vision of its legend keys (colour-vision-deficiency and normal-vision separations, greyscale neighbours);
 contrast of each key against the surface (below 3:1 only with an outline). Data integrity is checked as inputs load
 (pins) and as flows and ledgers are drawn (sums). Warnings only: lightness band and chroma floor. Results go to the
-sidecar (`checks`). A pack may excuse a failing check for one figure (`check_exceptions` in `pack.yaml`: `{figure id: [{check,
-value: {variant: detail}, why}]}`, variants named as in `reference_images.yaml`: `default`, `palette=earth`, …): only
+sidecar (`checks`). A pack may excuse a failing check for one figure (`check_exceptions` in `pack.yaml`:
+`{figure id: [{check, value: {variant: detail}, why}]}`, variants named as in `reference_images.yaml`: `default`, `palette=earth`, …): only
 that failure, in that variant, is excused (state `excused` in the sidecar). What is matched is the recorded detail:
 the worst pair for colour vision and greyscale, the keys below 3:1 for contrast, the smallest size and the first
 five small texts for type size. A change that leaves that summary as it was is not detected; one that changes it
@@ -36,23 +51,25 @@ Everything else is a pack's rule.
 
 **Review folders.** `review --static DIR` and `--artifact DIR` record the files they write in
 `DIR/.lienzo-<static|artifact>-<work>.json` and on a rebuild remove only files their own previous run wrote, never a
-file another record in DIR lists (an older record without a work, from lienzo 0.1.2, only protects its files). A folder with no record is never pruned: the files an older lienzo would have
-removed are listed as a warning.
+file another record in DIR lists (an older record without a work, from lienzo 0.1.2, only protects its files). A
+folder with no record is never pruned: the files an older lienzo would have removed are listed as a warning.
 
 **Data.** Figures draw values exactly as their pinned inputs hold them: no gap-filling, interpolation, modelling or
 correction. A real input is pinned by the SHA-256 of its file; synthetic inputs are for development and their figures
 are marked «SYNTHETIC DATA».
 
-## Start
+## Quick start
 
 ```
-pip install <path or URL of this repository>
 mkdir my-figures && cd my-figures
 lienzo pack new mine --use      # a blank pack: every colour role greyscale until you choose a palette
 lienzo demo                     # a demo project: two figures on synthetic data
 lienzo build                    # builds them into out/demo/
 lienzo review --static review   # the review page: review/demo-figure_review.html
 ```
+
+Then copy the demo's spec and module (`projects/demo/figures/`) to start a figure of your own, and choose palettes for
+your pack's colour roles in `packs/mine/custom.py`.
 
 ## Commands
 
@@ -73,4 +90,13 @@ uv sync
 uv run pytest
 ```
 
-Licence: see `LICENSE`.
+## Licence
+
+MIT; see `LICENSE`.
+
+## Third-party data
+
+`src/lienzo/review/wada/colors.json`: the colours and combinations of Sanzo Wada's *A Dictionary of Colour
+Combinations*, as digitised by Matt DesLauriers (`mattdesl/dictionary-of-colour-combinations`), MIT licence
+(`src/lienzo/review/wada/LICENSE.md`; source and checksum in `SOURCE.md`). The palettes of `lienzo.proposals` come
+from their published sources, each cited with its licence in `lienzo.proposals.SOURCES`.

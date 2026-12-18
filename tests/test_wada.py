@@ -1,5 +1,5 @@
-"""T185: Sanzo Wada's data file, kept unedited with its licence and source note. The review page no longer offers it
-(T187: «Wada no funciona para esto»); the folder stays until it is removed."""
+"""Sanzo Wada's data file, kept unedited with its licence and source note (the colour editor's nearest named
+colours)."""
 
 import hashlib
 from pathlib import Path

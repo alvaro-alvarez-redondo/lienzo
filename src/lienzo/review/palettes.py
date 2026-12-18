@@ -45,7 +45,7 @@ def custom_options() -> list[dict]:
 
 
 def grey() -> dict:
-    """  : {role: greys} a Custom role shows when no palette is chosen for it (the roles of the pack's Custom)."""
+    """{role: greys} a Custom role shows when no palette is chosen for it (the roles of the pack's Custom)."""
     mod = pack.custom_module()
     return {r: cu.grey(n, kind) for r, (n, kind) in (mod.ROLES if mod is not None else {}).items()}
 
@@ -66,7 +66,7 @@ def proposal_about() -> str | None:
 
 
 def custom_payload() -> dict:
-    """ Custom, the default combination: its checks (the engine's and the pack's own rules, e.g. a harmony rule)
+    """Custom, the default combination: its checks (the engine's and the pack's own rules, e.g. a harmony rule)
     and every colour it changed, old -> new and why, for the page's Custom panel. the pack's own texts for that
     panel (`PAGE` in its custom module: character, about, changes_note); without them the page says something
     neutral."""

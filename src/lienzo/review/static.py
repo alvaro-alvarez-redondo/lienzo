@@ -43,7 +43,7 @@ SLOT = '<script id="tg-data" type="application/json">null</script>'
 EMBEDDED = re.compile(r'<script id="tg-comments" type="application/json">(.*?)</script>', re.S)   # , retired
 HTML_NAME = "{work}-figure_review.html"     # (2026-12-14: a serious name, in English)
 NAME = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
-LEFTOVERS = {"desktop.ini"}                    # what Drive writes into a folder; removed with an emptied folder
+LEFTOVERS = {"desktop.ini"}                    # what a sync client writes into a folder; removed with an emptied folder
 
 
 def folder_name(fid: str, work: str) -> str:
@@ -113,7 +113,7 @@ def _others(dest: Path, key: str, legacy: str | None) -> set[str]:
 def prune(dest: Path, key: str, wanted: set[str], legacy: str | None = None,
           old_rule: tuple[str, ...] = ()) -> list[str]:
     """Remove the files the last run for `key` wrote that this run does not, never a file another manifest lists or
-    any other file; then every folder of those files left with nothing but Drive's leftovers. With no record of an
+    any other file; then every folder of those files left with nothing but a sync client's leftovers. With no record of an
     earlier run nothing is removed: the files lienzo before 0.1.2 would have removed (`old_rule` glob patterns, not
     wanted, listed by no manifest) are returned, for a warning. Returns them (or [])."""
     before = written(dest, key, legacy)
@@ -186,7 +186,7 @@ def round_for(comments: Path, today: date | None = None) -> str:
 
 
 def _write(target: Path, data: bytes) -> None:
-    """Write only when the bytes change (Drive syncs only what changed)."""
+    """Write only when the bytes change (a synced folder then uploads only what changed)."""
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists() or target.stat().st_size != len(data) or target.read_bytes() != data:
         target.write_bytes(data)
@@ -218,7 +218,7 @@ def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[d
     public["proposal_sources"] = palettes.sources()
     public["custom_options"] = palettes.custom_options()   # Custom's own palettes (Regions, Highlights)
     public["custom"] = palettes.custom_payload()           # Custom, the default: its checks and changes
-    public["grey"] = palettes.grey()                       #  : a Custom role with no palette chosen
+    public["grey"] = palettes.grey()                       # a Custom role with no palette chosen
     public["amount_l"] = list(palettes.amount_l())
     public["wada"] = palettes.wada()           # the colour editor's nearest named colours
     public["paint"] = palettes.paint()         # the pack's map from a figure's colour roles to palette rows
@@ -238,7 +238,7 @@ def payload(work: str, round_name: str, out_root: Path | None = None) -> tuple[d
 
 
 def embed(public: dict) -> str:
-    """page.html with `public` in its data slot."""
+    """Page.html with `public` in its data slot."""
     data = json.dumps(public, ensure_ascii=False, indent=None).replace("</", "<\\/")
     html = PAGE.read_text(encoding="utf-8")
     if html.count(SLOT) != 1:

@@ -64,12 +64,12 @@ def _span(ax: plt.Axes, x0: float, x1: float, **kw) -> None:
 
 
 def seam_band(ax: plt.Axes, x0: float, x1: float) -> None:
-    """ the later segment of a split time axis (x0 to x1, in the axes' scaled x) as a faint band behind the data."""
+    """The later segment of a split time axis (x0 to x1, in the axes' scaled x) as a faint band behind the data."""
     _span(ax, x0, x1, color=SEAM_BAND, zorder=0.2)
 
 
 def seam_key(label: str | None = None):
-    """ the band's bottom-legend key (a square with a hairline edge, as the band is near white); its label is the
+    """The band's bottom-legend key (a square with a hairline edge, as the band is near white); its label is the
     pack's `time_axis.key` unless given."""
     from lienzo.kinds.legend import square
     return square(TIME.get("key", "Later years") if label is None else label, SEAM_BAND, edgecolor="#BDBDBD",
@@ -77,7 +77,7 @@ def seam_key(label: str | None = None):
 
 
 def seam_label(ax: plt.Axes, x0: float | None = None, x1: float | None = None, text: str | None = None) -> None:
-    """ the later segment's name (the pack's `time_axis.label` unless given), once per figure, centred over it just
+    """The later segment's name (the pack's `time_axis.label` unless given), once per figure, centred over it just
     above the plot (x in the axes' scaled x; by default the segment that time_axis recorded)."""
     from lienzo.kinds.axes import scaled_x
     cs = pack.base_profile()  # the pack's base profile
@@ -89,7 +89,7 @@ def seam_label(ax: plt.Axes, x0: float | None = None, x1: float | None = None, t
 
 
 def head_rule(ax: plt.Axes) -> None:
-    """ a hairline in data ink over the panel's title row, across the panel; the letter hangs in the margin to
+    """A hairline in data ink over the panel's title row, across the panel; the letter hangs in the margin to
     its left. Every panel opens on the same rule, like a line of a ledger."""
     cs = pack.base_profile()  # the pack's base profile
     pad = plt.rcParams["axes.titlepad"] + cs.PT["panel"] * 0.75 + 2.5  # 2.5 pt over the letter's cap height
@@ -99,7 +99,7 @@ def head_rule(ax: plt.Axes) -> None:
 
 
 def range_frame(ax: plt.Axes, sides=("left", "bottom")) -> None:
-    """: the spines over the plot's full limits, meeting at the corner (no offset, no bounds).
+    """The spines over the plot's full limits, meeting at the corner (no offset, no bounds).
     the frame offset them and bounded them by the first and last tick: wherever the first tick came after the
     plot's edge, the axis line started late and stood apart from the other one."""
     for s in sides:
@@ -109,26 +109,26 @@ def range_frame(ax: plt.Axes, sides=("left", "bottom")) -> None:
 
 
 def ghosts(ax: plt.Axes, x, series: list) -> None:
-    """ the sibling series of a small multiple, each a context line behind the panel's own series."""
+    """The sibling series of a small multiple, each a context line behind the panel's own series."""
     cs = pack.base_profile()  # the pack's base profile
     for y in series:
         ax.plot(x, y, color=cs.CONTEXT_LINE, lw=cs.LW["grid"], zorder=2)
 
 
 def halo(text) -> None:
-    """ a white halo under a text that sits on data ink (no outline of its own)."""
+    """A white halo under a text that sits on data ink (no outline of its own)."""
     text.set_path_effects([pe.withStroke(linewidth=HALO_PT, foreground="white"), pe.Normal()])
 
 
 def row_cuts(ax: plt.Axes, n: int) -> None:
-    """ white hairline cuts between the n rows of a matrix drawn with rows at 0..n-1."""
+    """White hairline cuts between the n rows of a matrix drawn with rows at 0..n-1."""
     cs = pack.base_profile()  # the pack's base profile
     for k in range(n - 1):
         ax.axhline(k + 0.5, color="white", lw=cs.LW["grid"], zorder=3)
 
 
 def callout(ax: plt.Axes, xy: tuple, xytext: tuple, text: str, *, ha: str = "left") -> None:
-    """ a margin note in italic of the figure's one family, joined to the value it names by a hairline leader
+    """A margin note in italic of the figure's one family, joined to the value it names by a hairline leader
     ending on a small landing dot. `xy` and `xytext` are in data units. At most two per panel."""
     cs = pack.base_profile()  # the pack's base profile
     ax.plot([xy[0]], [xy[1]], "o", ms=1.8, color=cs.DATA_INK, mec="white", mew=0.4, zorder=6)
@@ -139,7 +139,7 @@ def callout(ax: plt.Axes, xy: tuple, xytext: tuple, text: str, *, ha: str = "lef
 
 
 def graticule(ax: plt.Axes, crs, step: int = 30, n: int = 361) -> None:
-    """ meridians and parallels every `step` degrees, projected to `crs`, behind the land."""
+    """Meridians and parallels every `step` degrees, projected to `crs`, behind the land."""
     import geopandas as gpd
     from shapely.geometry import LineString
     lines = [LineString([(lon, lat) for lat in np.linspace(-90, 90, n)]) for lon in range(-180, 181, step)]
@@ -148,13 +148,13 @@ def graticule(ax: plt.Axes, crs, step: int = 30, n: int = 361) -> None:
 
 
 def disputed(ax: plt.Axes, areas) -> None:
-    """ disputed and breakaway areas (Natural Earth) as a dotted outline over the countries' fills; the
+    """Disputed and breakaway areas (Natural Earth) as a dotted outline over the countries' fills; the
     fill stays the administering country's, so no value moves."""
     areas.boundary.plot(ax=ax, color=style.TEXT, lw=0.45, ls=DISPUTED_LS, zorder=4)
 
 
 def specimen(ax: plt.Axes, row: dict, title: str, *, width_mm: float, height_mm: float, pt: float) -> None:
-    """ a specimen card in a diagram: one real row of a table, column names over values in monospace, exactly as
+    """A specimen card in a diagram: one real row of a table, column names over values in monospace, exactly as
     the layer holds them, on a light card opened by a data-ink bar. `ax` is laid out in millimetres (x right,
     y down) over width_mm x height_mm; the card fills it."""
     from matplotlib.patches import Rectangle
@@ -219,7 +219,7 @@ def seam_colour() -> str:
 
 
 def seam_bar(ax: plt.Axes, x0: float, x1: float) -> None:
-    """ a grey bar on the x axis under the later years of a split axis. On a drawn axis line it is centred on the
+    """A grey bar on the x axis under the later years of a split axis. On a drawn axis line it is centred on the
     line, standing out as much above as below it; with no axis line (matrices) it sits just under the plot, its top
     edge on the plot's edge."""
     from matplotlib.transforms import ScaledTranslation
@@ -232,7 +232,7 @@ def seam_bar(ax: plt.Axes, x0: float, x1: float) -> None:
 
 
 def seam_wash(ax: plt.Axes, x0: float, x1: float) -> None:
-    """ a cool wash over the later years of a split axis (the axes' scaled x), above fills and context, below the
+    """A cool wash over the later years of a split axis (the axes' scaled x), above fills and context, below the
     data lines."""
     _span(ax, x0, x1, color=WASH, alpha=WASH_ALPHA, zorder=3)
 
@@ -245,13 +245,13 @@ def seam_bar_key(label: str | None = None):
 
 
 def envelope(ax: plt.Axes, x, series: list) -> None:
-    """ the range (lowest to highest) of the sibling series of a small multiple, as one light band."""
+    """The range (lowest to highest) of the sibling series of a small multiple, as one light band."""
     lo, hi = np.nanmin(np.vstack(series), axis=0), np.nanmax(np.vstack(series), axis=0)
     ax.fill_between(x, lo, hi, color=ENVELOPE, alpha=0.5, lw=0, zorder=2)
 
 
 def chip(ax: plt.Axes, letter: str, size: float, offset_pt: float, ha: str = "right"):
-    """ the panel letter as a chip, white Heavy on a data-ink square, `offset_pt` left of the axes (right-aligned
+    """The panel letter as a chip, white Heavy on a data-ink square, `offset_pt` left of the axes (right-aligned
     to the title's start by default). Returns the annotation."""
     cs = pack.base_profile()  # the pack's base profile
     return ax.annotate(letter, xy=(0, 1), xycoords="axes fraction",
@@ -262,7 +262,7 @@ def chip(ax: plt.Axes, letter: str, size: float, offset_pt: float, ha: str = "ri
 
 
 def retype(fig) -> None:
-    """ every text of the drawn figure in the family's face for its role (monospace texts kept)."""
+    """Every text of the drawn figure in the family's face for its role (monospace texts kept)."""
     import matplotlib.text as mtext
     from matplotlib.font_manager import weight_dict
     for t in fig.findobj(mtext.Text):
@@ -286,7 +286,7 @@ def retype(fig) -> None:
 
 
 def masthead(fig) -> None:
-    """  : the figure's top rule, 1.4 pt in data ink across the full width. No title or figure number: the
+    """The figure's top rule, 1.4 pt in data ink across the full width. No title or figure number: the
     caption carries them (2026-12-10).  : the rule's lower edge stands `spacing.TOP_GAP_MM` above the
     figure's highest ink, wherever the frozen layout left it, so blank above the content is cut and every figure
     has the same head. The figure's height becomes what that needs (under the stamp's line when there is a stamp);

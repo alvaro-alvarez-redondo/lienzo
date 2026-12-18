@@ -161,7 +161,7 @@ def apply(profile: str = "house") -> None:
 
 
 def ordinal(n: int, dark_first: bool = True) -> list[str]:
-    """n steps of the sequential ramp, spread across it and skipping its near-white end, for ordered classes."""
+    """N steps of the sequential ramp, spread across it and skipping its near-white end, for ordered classes."""
     ramp = SEQUENTIAL[1:]
     if n > len(ramp):
         raise ValueError(f"at most {len(ramp)} ordinal classes")
@@ -204,7 +204,7 @@ def journal_text(text: str, profile: str | None = None) -> str:
 
 
 def figure_text(text: str, profile: str | None = None) -> str:
-    """journal_text for a text drawn in a figure. The house fonts (Arial, Franklin Gothic) have no «⁻» (U+207B), so
+    """Journal_text for a text drawn in a figure. The house fonts (Arial, Franklin Gothic) have no «⁻» (U+207B), so
     «⁻¹» is drawn as a mathtext superscript in the text's own font; captions keep «t ha⁻¹»."""
     text = journal_text(text, profile)
     if "⁻¹" in text and "$" not in text:

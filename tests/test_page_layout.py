@@ -1,5 +1,5 @@
-"""T197 (D197): the review page works from the HTML alone. «Save» is an ordinary download of the round file; the sidebar
-and the main pane scroll on their own; the bars are slimmer; a page still holding T194's saved comments is not
+"""The review page works from the HTML alone. «Save» is an ordinary download of the round file; the sidebar
+and the main pane scroll on their own; the bars are slimmer; a page still holding the saved comments is not
 rebuilt over."""
 
 import re
@@ -35,7 +35,7 @@ def test_sidebar_and_main_pane_scroll_on_their_own():
 
 def test_bars_are_slimmer():
     css = _css(static.PAGE.read_text(encoding="utf-8"))
-    assert "--bar-h: 40px; --sidebar-w: 216px;" in css          # were 56 and 272 (T188)
+    assert "--bar-h: 40px; --sidebar-w: 216px;" in css          # were 56 and 272
     assert "height: 32px" in _rule(css, ".row")                  # rows were 44
 
 
