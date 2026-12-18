@@ -367,15 +367,15 @@ def test_two_works_in_one_folder_never_remove_each_others_files(tmp_path):
     dest = tmp_path / "shared"
     (dest / "figures" / "a").mkdir(parents=True)
     (dest / "figures" / "a" / "r01.png").write_bytes(b"a")
-    (dest / "other-figure_review.html").write_text("page of another work", encoding="utf-8")
-    static.record_written(dest, "static-other", {"figures/a/r01.png", "other-figure_review.html"})
+    (dest / "other-review.html").write_text("page of another work", encoding="utf-8")
+    static.record_written(dest, "static-other", {"figures/a/r01.png", "other-review.html"})
     static.record_written(dest, "static-demo", {"figures/a/r01.png"})      # the same file, listed by both
     assert static.prune(dest, "static-demo", set()) == []
     assert (dest / "figures" / "a" / "r01.png").exists()                   # another manifest lists it
     assert cli.main(["build", "--work", "demo"]) == 0
     static.build(dest, "demo")
     static.build(dest, "demo")
-    assert (dest / "other-figure_review.html").read_text(encoding="utf-8") == "page of another work"
+    assert (dest / "other-review.html").read_text(encoding="utf-8") == "page of another work"
     assert (dest / ".lienzo-static-demo.json").exists() and (dest / ".lienzo-static-other.json").exists()
 
 
@@ -509,7 +509,7 @@ def test_the_combined_page_shows_each_category_as_its_projects_pages_do(monkeypa
     dest = tmp_path / "all"
     page = static.build(dest)
     both = _data(page.read_text(encoding="utf-8"))
-    assert page.name == "figure_review.html" and (dest / ".lienzo-static-all.json").exists()
+    assert page.name == "review.html" and (dest / ".lienzo-static-all.json").exists()
     assert both["work"] == "all" and both["works"] == ["demo"]
     assert both["categories"] == [{"id": "first", "title": "First"}, {"id": "second", "title": "Second"}]
     assert [(f["category"], f["id"]) for f in both["figures"]] == [("first", "demo-series"), ("second", "demo-coverage")]
@@ -524,7 +524,7 @@ def test_the_combined_page_shows_each_category_as_its_projects_pages_do(monkeypa
     assert both["proposals"] == single["proposals"]
     static.build(dest, "demo")                                          # a project's page beside it keeps both
     static.build(dest)
-    assert (dest / "demo-figure_review.html").exists() and page.exists()
+    assert (dest / "demo-review.html").exists() and page.exists()
 
 
 def test_the_phone_page_without_a_work_is_the_combined_page(monkeypatch, tmp_path):
@@ -538,3 +538,18 @@ def test_the_phone_page_without_a_work_is_the_combined_page(monkeypatch, tmp_pat
     data = _data((tmp_path / "art" / "index.html").read_text(encoding="utf-8"))
     assert data["work"] == "all" and data["categories"] == [{"id": "demo", "title": "demo"}]
     assert (tmp_path / "art" / ".lienzo-artifact-all.json").exists()
+
+
+# --- 0.1.7: the review page is review.html (one work's: <work>-review.html) -----------------------------------------
+
+def test_the_review_pages_are_named_review_and_an_older_name_is_neither_read_nor_written(tmp_path):
+    assert cli.main(["build", "--work", "demo"]) == 0
+    dest = tmp_path / "page"
+    dest.mkdir()
+    for old in ("figure_review.html", "demo-figure_review.html"):
+        (dest / old).write_text("an older page", encoding="utf-8")
+    assert static.build(dest).name == "review.html"
+    assert static.build(dest, "demo").name == "demo-review.html"
+    for old in ("figure_review.html", "demo-figure_review.html"):
+        assert (dest / old).read_text(encoding="utf-8") == "an older page"   # left as it was: not the page, not pruned
+    assert static.COMBINED_NAME == "review.html" and static.HTML_NAME == "{work}-review.html"

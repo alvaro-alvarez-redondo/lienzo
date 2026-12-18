@@ -205,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="write the phone page as DIR/index.html and its images, for a private Claude artifact")
     fr = sub.add_parser("file-rounds", help="file the rounds read from the phone page's db in COMMENTS")
     fr.add_argument("dump", type=Path, help="a text file with db_list's lines for the collection `sent`")
-    fr.add_argument("comments", type=Path, help="the figure_review/comments/ folder")
+    fr.add_argument("comments", type=Path, help="the review page's comments/ folder")
     ct = sub.add_parser("contact", help="contact sheet (PDF) of built figures whose manuscript starts with --match")
     ct.add_argument("--work", required=True)
     ct.add_argument("--match", default="proposal")

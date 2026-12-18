@@ -1,7 +1,8 @@
 """The review page as a folder that opens with a double click: no server, no command for the reviewer.
 
-    <dest>/<work>-figure_review.html    the page, with the manifest embedded as
-                                        JSON (relative image paths); a rebuild removes the page's earlier names
+    <dest>/review.html                  the page of every review category, or <dest>/<work>-review.html, one work's;
+                                        the manifest embedded as JSON (relative image paths); a rebuild removes the
+                                        page's earlier names that the project lists (`OLD_PAGE_NAMES`)
     <dest>/figures/<figure>/<name>.png  copies of every image of the manifest, one folder per figure:
                                         <figure> is the figure id without the work prefix; <name> is `file_name`
                                         (a colour proposal's images among them, compare_variant_palette_<key>)
@@ -41,8 +42,8 @@ from lienzo.review import palettes
 PAGE = Path(__file__).with_name("page.html")
 SLOT = '<script id="tg-data" type="application/json">null</script>'
 EMBEDDED = re.compile(r'<script id="tg-comments" type="application/json">(.*?)</script>', re.S)   # , retired
-COMBINED_NAME = "figure_review.html"          # the combined page of every review category
-HTML_NAME = "{work}-figure_review.html"     # (2026-12-14: a serious name, in English)
+COMBINED_NAME = "review.html"                 # the combined page of every review category (0.1.7)
+HTML_NAME = "{work}-review.html"              # one work's page (0.1.7)
 NAME = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)*$")
 LEFTOVERS = {"desktop.ini"}                    # what a sync client writes into a folder; removed with an emptied folder
 
@@ -261,7 +262,7 @@ def embed(public: dict) -> str:
 
 def build(dest: Path, work: str | None = None, round_name: str | None = None, out_root: Path | None = None) -> Path:
     """Write the folder; returns the page. Images are copied, never re-encoded. `work` None: the combined page of
-    every review category (`figure_review.html`); a work: that project's page (`<work>-figure_review.html`)."""
+    every review category (`review.html`); a work: that project's page (`<work>-review.html`)."""
     from lienzo import projects
     from lienzo.review import categories
     work = categories.ALL if work in (None, categories.ALL) else work

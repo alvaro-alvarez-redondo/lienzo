@@ -14,9 +14,9 @@ every version of each figure, so a reviewer can compare, comment and choose.
 Python 3.12 or newer.
 
 ```
-pip install git+https://github.com/alvaro-alvarez-redondo/lienzo@v0.1.5
+pip install git+https://github.com/alvaro-alvarez-redondo/lienzo@v0.1.7
 # or, in a uv project:
-uv add git+https://github.com/alvaro-alvarez-redondo/lienzo --tag v0.1.5
+uv add git+https://github.com/alvaro-alvarez-redondo/lienzo --tag v0.1.7
 ```
 
 ## Layers
@@ -69,9 +69,9 @@ review:
 A figure belongs to the category its spec names (`category:`), else to the one that lists it in `figures`, else to
 the one that lists its project. With no `categories`, each project is a category of its own, so a new workspace needs
 no configuration. An unknown project, figure or category, a duplicate id, or a figure that falls in two categories is
-an error. `review --static DIR` and `--artifact DIR` without `--work` build the combined page (`figure_review.html`):
+an error. `review --static DIR` and `--artifact DIR` without `--work` build the combined page (`review.html`):
 one section per category, each with its own figure numbers (the project's `number` hook), the colour proposals once,
-comments keyed by figure id. `--work W` builds that project's page alone (`W-figure_review.html`).
+comments keyed by figure id. `--work W` builds that project's page alone (`W-review.html`).
 
 **Review folders.** `review --static DIR` and `--artifact DIR` record the files they write in
 `DIR/.lienzo-<static|artifact>-<work>.json` (the combined page's work is `all`) and on a rebuild remove only files their own previous run wrote, never a
@@ -89,7 +89,7 @@ mkdir my-figures && cd my-figures
 lienzo pack new mine --use      # a blank pack: every colour role greyscale until you choose a palette
 lienzo demo                     # a demo project: two figures on synthetic data
 lienzo build                    # builds them into out/demo/
-lienzo review --static review   # the review page: review/figure_review.html
+lienzo review --static review   # the review page: review/review.html
 ```
 
 Then copy the demo's spec and module (`projects/demo/figures/`) to start a figure of your own, and choose palettes for
