@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Figure review</title>
 <!-- Written on Apple's Human Interface Guidelines.
@@ -17,12 +17,13 @@
   --window: #F5F5F7; --content: #FFFFFF; --field: #FFFFFF;
   --fill: #EBEBEF; --fill-hover: #E0E0E5;
   --separator: #D8D8DD; --separator-strong: #B9B9BF;
-  --bar: rgba(245, 245, 247, .80); --sidebar: rgba(236, 236, 240, .88); --onfig: rgba(245, 245, 247, .64);
+  --bar: rgba(245, 245, 247, .80); --menu: #FAFAFC; --onfig: rgba(245, 245, 247, .64);
   --accent: #0066CC; --accent-fill: #0071E3; --on-accent: #FFFFFF; --accent-soft: #DDEBFA;
   --red: #C4001A; --red-soft: #FBE3E3; --green: #1B7A35; --green-soft: #E3F5E8;
   --preferred: #9A5B00; --region: #C8321F;
   --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 6px 20px rgba(0, 0, 0, .06);
-  --bar-h: 40px; --sidebar-w: 176px; --inspector-w: 380px; --r: 12px;
+  --float: 0 0 0 1px rgba(0, 0, 0, .10), 0 18px 50px rgba(0, 0, 0, .28);
+  --bar-h: 40px; --inspector-w: 380px; --r: 12px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -30,20 +31,21 @@
     --window: #161617; --content: #1F1F21; --field: #262628;
     --fill: #2C2C2F; --fill-hover: #3A3A3E;
     --separator: #38383C; --separator-strong: #54545A;
-    --bar: rgba(22, 22, 23, .80); --sidebar: rgba(30, 30, 32, .90); --onfig: rgba(22, 22, 23, .68);
+    --bar: rgba(22, 22, 23, .80); --menu: #262629; --onfig: rgba(22, 22, 23, .68);
     --accent: #5AA9FF; --accent-fill: #0A6FDB; --accent-soft: #1B2C40;
     --red: #FF6B61; --red-soft: #3D2222; --green: #4CD964; --green-soft: #1E3524;
     --preferred: #FFB340; --shadow: none;
+    --float: 0 0 0 1px rgba(255, 255, 255, .14), 0 18px 50px rgba(0, 0, 0, .60);
   }
 }
 @media (prefers-contrast: more) {
-  :root { --separator: var(--separator-strong); --bar: var(--window); --sidebar: var(--window); --onfig: var(--window); }
+  :root { --separator: var(--separator-strong); --bar: var(--window); --menu: var(--content); --onfig: var(--window); }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-/* 0.1.10: no scroll bar is drawn anywhere (page, sidebar, main pane, panels, strips); every area still scrolls by
+/* 0.1.10: no scroll bar is drawn anywhere (page, menu, main pane, panels, strips); every area still scrolls by
    wheel, touch and keyboard */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -56,12 +58,9 @@ code, .hex { font-family: var(--mono); font-size: .92em; }
 .secondary, .eyebrow, .hint { color: var(--label-2); }
 .eyebrow { font-size: 12px; }
 .hint { font-size: 13px; }
-/* 0.1.12: a tap acts at once (no double-tap zoom delay); a keyboard user can skip the sidebar's rows; inputs of 16 px on
-   a touch screen (smaller ones make iOS zoom the page on focus) */
+/* 0.1.12: a tap acts at once (no double-tap zoom delay); inputs of 16 px on a touch screen (smaller ones make iOS zoom
+   the page on focus) */
 button, a, select, summary, label, input, textarea { touch-action: manipulation; }
-.skip { position: absolute; left: 8px; top: -60px; z-index: 20; padding: 8px 14px; border-radius: 9px;
-        background: var(--accent-fill); color: var(--on-accent); font-weight: 600; text-decoration: none; }
-.skip:focus { top: 4px; }
 
 /* ---------- controls: 44 px hit targets, one prominent action per area ---------- */
 .btn { font: inherit; font-weight: 500; min-height: 44px; min-width: 44px; padding: 0 14px; display: inline-flex;
@@ -116,90 +115,97 @@ details.card[open] > summary { margin-bottom: 4px; }
 .bar .btn { min-height: 30px; height: 30px; min-width: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
 .bar .btn.icon { width: 32px; padding: 0; }   /* a 40 px bar; 30-32 px controls (above WCAG's 24 px minimum) */
 
-/* ---------- layout: sidebar · content ---------- */
-/* the window does not scroll; the sidebar and the main pane each scroll on their own (had joined them).
-   Every row is a fixed-size box: a 32 x 32 lead cell, centred by grid on both axes, holds the palette chip or the
-   figure label, so chips and labels share one centre line, and the selection fills the row's own box. */
+/* ---------- layout ---------- */
+/* the window does not scroll; the main pane does. The page reaches under a phone's notch and home indicator
+   (viewport-fit=cover), so its sides and the menu keep the safe areas. */
 html, body { height: 100%; }
 body { overflow: hidden; }
-.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: calc(100vh - var(--bar-h)); }
-.sidebar { min-width: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--sidebar);
-           border-right: 1px solid var(--separator); }
-.sidenav { padding: 4px 0 16px; }
-.sidebar .gh { height: 0; border-top: 1px solid var(--separator); margin: 6px 10px; }   /* a line, no title */
-.sidebar .gh:first-child { border-top: 0; margin: 0; }
-.sidebar ul { list-style: none; margin: 0; padding: 0; }
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
+/* ---------- the menu (0.1.14): a button that names what is shown opens a floating panel with the figures and the
+   palettes; choosing one hides it. On a phone the button floats at the bottom and the panel is a sheet (below 700 px). */
+.mbtn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 10px; border: 0;
+        border-radius: 8px; background: var(--fill); color: var(--label); font: inherit; font-size: 13px; font-weight: 600;
+        cursor: pointer; white-space: nowrap; max-width: 320px; transition: background .12s; }
+.mbtn:hover, .mbtn[aria-expanded="true"] { background: var(--fill-hover); }
+.mbtn .t { overflow: hidden; text-overflow: ellipsis; }
+.mbtn .chev { color: var(--label-2); }
+.scrim { display: none; }
+.menu { position: fixed; z-index: 30; top: calc(var(--bar-h) + 6px); left: calc(6px + env(safe-area-inset-left)); width: 420px;
+        max-width: calc(100vw - 12px); max-height: min(720px, calc(100vh - var(--bar-h) - 18px)); display: flex;
+        flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--menu); box-shadow: var(--float);
+        transform-origin: 40px 0; animation: pop .13s ease-out; }
+@keyframes pop { from { opacity: 0; transform: scale(.97); } }
+.mhead { flex: 0 0 auto; display: flex; align-items: center; border-bottom: 1px solid var(--separator); }
+.mhead:has(.cats[hidden]) { display: none; }   /* one category: nothing to filter */
+.grab, .mclose { display: none; }
+.mlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+         scroll-padding-bottom: 44px; }   /* a row reached by key stops above the fade */
+.menu.more .mlist { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
+                    mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }   /* the list goes on below */
+.menu .gh { height: 1px; background: var(--separator); margin: 6px 8px; }   /* a line, no title */
+.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu li { position: relative; }
 /* the combined page: a section per review category, its title above its figures, and a filter (0.1.9): one toggle per
    category, any number on; only the figures of the categories on are listed (none on: no figure) */
-.sidebar .ch { margin: 8px 14px 4px; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--label-2);
-               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cats { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 6px 2px; }
-.cats button { font: inherit; font-size: 12px; font-weight: 600; min-height: 28px; max-width: 100%; padding: 0 9px;
-               border: 1px solid var(--separator-strong); border-radius: 999px; background: transparent;
-               color: var(--label-2); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu .ch { margin: 8px 10px 4px; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--label-2); }
+.cats { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+.cats button { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 12px; font-weight: 600;
+               min-height: 28px; max-width: 100%; padding: 0 11px; border: 1px solid var(--separator-strong);
+               border-radius: 999px; background: transparent; color: var(--label-2); cursor: pointer; }
 .cats button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.sidebar .none { margin: 8px 14px; font-size: 12px; color: var(--label-2); }
-.app.rail .sidebar .ch, .app.rail .sidebar .cats, .app.rail .sidebar .none { display: none; }
-/* 0.1.12: in the rail a category after the first is a line, like the one above the figures, so the second «F1» does
-   not read as a repeat of the first */
-.app.rail .sidebar ul + .ch { display: block; height: 0; margin: 6px 10px; overflow: hidden; border-top: 1px solid var(--separator); }
-/* the colour proposals: one header row that folds them (its icon the preferred palette), a star on each to prefer it */
-button.row { width: calc(100% - 12px); border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
-.ghead .t { font-weight: 600; }
-.ghead .chev { transition: transform .12s; }
-.ghead[aria-expanded="true"] .chev { transform: rotate(90deg); }
-.sidebar li { position: relative; }
-.sidebar .pstar { position: absolute; top: 4px; right: 8px; width: 24px; height: 24px; display: grid; place-items: center;
-                  padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--label-3); cursor: pointer;
-                  opacity: 0; }
-.sidebar li:hover .pstar, .sidebar .pstar:focus-visible, .sidebar .pstar[aria-pressed="true"] { opacity: 1; }
-.sidebar .pstar[aria-pressed="true"] { color: var(--preferred); }
-@media (hover: none) { .sidebar .pstar { opacity: 1; } }   /* 0.1.12: no hover on a touch screen: the star is shown */
-.row[aria-current="page"] + .pstar { color: var(--on-accent); }
-.row.palrow { padding-right: 32px; }
-.app.rail .pstar { display: none; }
-.app.rail .row.palrow { padding: 0; }
-.row { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center;
-       column-gap: 6px; height: 32px; margin: 1px 6px; padding: 0 8px 0 0; border-radius: 8px; color: var(--label);
-       font-size: 13px; text-decoration: none; }
-.row:hover { background: var(--fill); }
+.menu .none { margin: 10px; font-size: 13px; color: var(--label-2); }
+/* every row: a lead cell, centred on both axes, with the palette chip or the figure label, so chips and labels share one
+   centre line; the whole title, on as many lines as it takes; its marks at the right */
+.row { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; column-gap: 6px;
+       min-height: 32px; padding: 6px 8px 6px 0; border: 0; border-radius: 8px; background: transparent; color: var(--label);
+       font: inherit; font-size: 13px; line-height: 1.35; text-align: left; text-decoration: none; cursor: pointer; }
+.row:hover { background: var(--fill-hover); }
+.row:focus-visible { outline-offset: -3px; }
 .row[aria-current="page"] { background: var(--accent-fill); color: var(--on-accent); }
-.row .lead { display: grid; place-items: center; width: 32px; height: 32px; }
+.row[aria-current="page"]:focus-visible { outline-color: var(--on-accent); }
+.row .lead { display: grid; place-items: center; }
 .row .short { display: block; font-weight: 600; font-size: 12px; line-height: 1; white-space: nowrap;
               transform: translate(var(--dx, 0px), var(--label-shift, 0px)); }   /* the ink centred: labelShift */
-.row .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .meta { display: inline-flex; align-items: center; font-size: 12px; }
+.row .t { overflow-wrap: anywhere; }
+.row .meta { display: inline-flex; align-items: center; gap: 6px; color: var(--label-2); }
+.row[aria-current="page"] .meta { color: inherit; }
 .ico { display: block; flex: 0 0 auto; }
 .star { display: inline-flex; vertical-align: -2px; }
 .row .star { color: var(--preferred); }
 .row[aria-current="page"] .star { color: inherit; }
+/* the colour proposals: one header row that folds them (its icon the preferred palette), a star on each to prefer it */
+.ghead .t { font-weight: 600; }
+.ghead .chev { transition: transform .12s; }
+.ghead[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.row.palrow { padding-right: 40px; }
+.pstar { position: absolute; top: 50%; right: 4px; width: 28px; height: 28px; margin-top: -14px; display: grid;
+         place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--label-3);
+         cursor: pointer; }
+.pstar:hover { background: var(--fill); }
+.pstar[aria-pressed="true"] { color: var(--preferred); }
+.pstar[aria-pressed="false"] .ico path { fill: none; stroke: currentColor; stroke-width: 1.2; }
+.row[aria-current="page"] + .pstar { color: var(--on-accent); }
+.row[aria-current="page"] + .pstar:hover { background: rgba(0, 0, 0, .18); }
 .mini { display: grid; grid-template-columns: repeat(4, 6px); width: 24px; height: 16px; border-radius: 4px; overflow: hidden;
         box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
 .mini i { display: block; }
 /* 0.1.10: the folded row's icon is a stack, two cards behind the palette's chip, so it reads as the group of
    proposals and not as one palette; the preferred palette's chip has a ring in the preferred colour wherever it is
-   listed, its star always shown, and its page a «Preferred» tag by the name */
+   listed, and its page a «Preferred» tag by the name */
 .mini.stack { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15), 3px -3px 0 0 var(--label-3), 6px -6px 0 0 var(--separator-strong);
               transform: translate(-3px, 3px); }
 .mini.prefpal { outline: 2px solid var(--preferred); outline-offset: 1px; }
 .preftag { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
            border: 1px solid var(--preferred); color: var(--preferred); font-size: 12px; font-weight: 600; vertical-align: 4px; }
-.app.rail { --sidebar-w: 53px; }   /* 52 px inside the 1 px border: the 40 px rows sit 6 px from each side */
-/* the rail never scrolls sideways (a classic 15 px scroll bar had left 37 px for the 40 px rows; none is drawn now) */
-.app.rail .sidebar { overflow-x: hidden; }
-.app.rail .row { grid-template-columns: 40px; width: 40px; margin: 1px auto; padding: 0; column-gap: 0; }
-.app.rail .row .lead { width: 40px; }
-.app.rail .row .t { display: none; }
-/* a figure's star in the rail: a 9 px mark in the row's top right corner, above the label's ink */
-.app.rail .row .meta { position: absolute; top: 0; right: 0; font-size: 10px; }
-.app.rail .row .meta .star svg { width: 9px; height: 9px; }
-/* the folded row in the rail (0.1.10): its chevron under the icon, never on it (it sat on the icon's top right),
-   8 px of blank between them */
-.app.rail .row.ghead { grid-template-rows: 26px 12px; row-gap: 8px; height: 50px; align-content: center; }
-.app.rail .row.ghead .lead { height: 26px; }
-.app.rail .row.ghead .meta { position: static; justify-self: center; }
-.app.rail .row.ghead .chev svg { width: 12px; height: 12px; }
-.content { min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 40px; }
+@media (pointer: coarse) {   /* a finger's size, also where a tablet or a phone on its side has the panel */
+  .row { min-height: 44px; }
+  .cats button { min-height: 44px; padding: 0 16px; }
+  .pstar { width: 44px; height: 44px; margin-top: -22px; right: 0; }
+  .row.palrow { padding-right: 48px; }
+}
+.content { height: calc(100vh - var(--bar-h)); min-width: 0; overflow-y: auto; overscroll-behavior: contain;
+           padding: 20px 24px 40px; }
 .empty { color: var(--label-2); padding: 24px 0; }
 
 /* ---------- figure: main column · grip · inspector ---------- */
@@ -375,36 +381,50 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
 @media (max-width: 1100px) { .pbody { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) {
   body { overflow: auto; }
-  .app { height: auto; }
-  .sidebar { max-height: 40vh; overscroll-behavior-y: auto; }   /* at the list's end a swipe goes on to the page */
-  .content { overflow: visible; }
+  body.menuopen { overflow: hidden; }
   .stage { height: auto; min-height: 0; aspect-ratio: 4 / 3; }   /* until sizeStages sets the image's own ratio */
-  .bar { height: auto; flex-wrap: wrap; padding: 2px 10px; row-gap: 0; }
+  .bar { height: auto; flex-wrap: wrap; padding: 6px 10px 2px; row-gap: 0; }
   .bar .btn { min-height: 44px; height: 44px; min-width: 44px; }   /* 0.1.13: a finger's size, on this layout only */
   .bar .btn.icon { width: 44px; }
   .bar .lead { flex-basis: 100%; }
   /* 0.1.12: the status shares the second row with the name and Finish round… (it had a row of its own: a 103 px bar) */
   .bar .trail { flex: 1 1 auto; justify-content: flex-end; }
   .bar .states { max-width: none; flex: 1 1 0; }
-  .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { border-right: 0; border-bottom: 1px solid var(--separator); }
-  .content { padding: 14px 12px 32px; }
-  /* the narrowed sidebar on a phone (0.1.12): its rows side by side across the width, not one 40 px column down
-     a 375 px screen */
-  .app.rail .sidenav { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 4px 4px 8px; }
-  .app.rail .sidenav ul { display: contents; }
-  .app.rail .sidenav .gh, .app.rail .sidebar ul + .ch { flex: 0 0 calc(100% - 20px); }
-  .app.rail .row { margin: 1px 2px; }
+  .content { height: auto; overflow: visible; padding: 14px 12px calc(88px + env(safe-area-inset-bottom)); }   /* clear of the button */
+  .mbtn { position: fixed; z-index: 20; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+          height: 48px; max-width: calc(100vw - 32px); padding: 0 16px 0 18px; gap: 10px; border-radius: 999px; font-size: 16px;
+          background: var(--menu); box-shadow: var(--float); }
+  .mbtn .chev { transform: rotate(180deg); }
+  body:has(textarea:focus, input[type="text"]:focus) .mbtn { display: none; }   /* out of the on-screen keyboard's way */
+  .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(0, 0, 0, .36); touch-action: none;
+           animation: fade .18s; }
+  @keyframes fade { from { opacity: 0; } }
+  .menu { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: 62vh; height: 62dvh; max-height: none;
+          border-radius: 18px 18px 0 0; animation: rise .22s cubic-bezier(.2, .8, .2, 1); transition: height .2s; }
+  @keyframes rise { from { transform: translateY(100%); } }
+  .menu.large { height: 92vh; height: 92dvh; }
+  .menu.dragging { transition: none; }
+  .mhead, .mhead:has(.cats[hidden]) { display: flex; flex-wrap: wrap; padding: 0 8px 6px; touch-action: none; user-select: none; }
+  .grab { flex: 0 0 88px; margin: 0 calc(50% - 44px); height: 24px; padding: 0; border: 0; background: transparent;
+          display: grid; place-items: center; cursor: grab; }
+  .grab::before { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--label-3); }
+  .mclose { flex: 0 0 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+            color: var(--label); display: grid; place-items: center; cursor: pointer; }
+  .mlist { padding: 6px 10px calc(16px + env(safe-area-inset-bottom)); }
+  .row { grid-template-columns: 42px minmax(0, 1fr) auto; min-height: 44px; padding: 8px 12px 8px 0; font-size: 16px; border-radius: 10px; }
+  .row .short { font-size: 14px; }
+  .row.palrow { padding-right: 48px; }
+  .pstar { width: 44px; height: 44px; margin-top: -22px; right: 0; }
+  .cats { padding: 0 4px; gap: 8px; }
+  .cats button { min-height: 44px; padding: 0 16px; font-size: 15px; }
+  .menu .ch { font-size: 14px; margin: 8px 12px 4px; }
 }
 </style>
 </head>
 <body>
-<a class="skip" id="skip" href="#content">Skip to the figure</a>
 <header class="bar">
   <div class="lead">
-    <button class="btn plain icon" id="tSidebar" type="button" aria-label="Narrow or widen the sidebar" title="Narrow or widen the sidebar">
-      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="7.75" y1="4" x2="7.75" y2="16" stroke="currentColor" stroke-width="1.5"/></svg>
-    </button>
+    <button class="mbtn" id="mbtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu" title="Choose what to show (F)" hidden></button>
     <div class="ttl"><h1>Figure review</h1><div class="sub" id="tSub">Loading…</div></div>
   </div>
   <div class="trail">
@@ -416,10 +436,14 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
     </button>
   </div>
 </header>
-<div class="app" id="app">
-  <nav class="sidebar" aria-label="Figures and colour proposals"><div class="sidenav" id="index"></div></nav>
-  <main class="content" id="content" tabindex="-1"><p class="empty">Loading…</p></main>
+<div class="scrim" id="scrim" hidden></div>
+<div class="menu" id="menu" role="dialog" aria-label="Figures and palettes" hidden>
+  <div class="mhead" id="mhead"><button class="grab" id="grab" type="button"></button>
+    <button class="mclose" id="mclose" type="button" aria-label="Close the menu"><svg class="ico" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <div class="cats" id="cats" role="group" aria-label="List the figures of these categories"></div></div>
+  <nav class="mlist" id="index" aria-label="Figures and palettes"></nav>
 </div>
+<main class="content" id="content" tabindex="-1"><p class="empty">Loading…</p></main>
 
 <dialog id="dlgName"><form method="dialog" id="nameForm">
   <h2>Your name</h2>
@@ -453,7 +477,7 @@ adds `custom_palettes` to a round: {palette: proposal key ("" the engine)}, the 
 a value may also name one of Custom's own palettes (M.custom_options, a key of the pack's); absent, a role
    with a default option of its own takes it.  : a role with neither is
    greyscale (M.grey), the neutral start of a pack with no Custom; the value "grey" names it.
-   0.1.9 adds `preferred_palette` to a round: the colour proposal the reviewer prefers (its sidebar key: "engine",
+   0.1.9 adds `preferred_palette` to a round: the colour proposal the reviewer prefers (its key in the menu: "engine",
    a proposal's key, "custom"), which the page shows first; null or absent: none chosen. Files without it read as
    before. The page no longer sets a figure's `status` (0.1.9); a saved "done" is kept as it is. */
 const TG = (() => {
@@ -764,8 +788,8 @@ const picked = {};                                 // proposal key -> palette ro
 const LSKEY = () => `tg-review-${M.work}-${M.round}`;
 const RKEY = () => `tg-review-round-${M.work}`;     // the round this browser moved on to after a finished one
 const PKEY = () => `tg-proposal-${M.work}`;         // the proposal last shown ("" is the engine's palettes)
-/* 0.1.9: the sidebar's category filter (the ids on, JSON), the colour proposals folded or not, and the preferred
-   palette (its sidebar key; "" none chosen), each kept in this browser, so they survive a reload and a finished round. */
+/* 0.1.9: the menu's category filter (the ids on, JSON), the colour proposals folded or not, and the preferred
+   palette (its key; "" none chosen), each kept in this browser, so they survive a reload and a finished round. */
 const CKEY = () => `tg-review-cats-${M.work}`;
 const GKEY = () => `tg-review-palettes-${M.work}`;
 const FKEY = () => `tg-review-palette-${M.work}`;
@@ -782,6 +806,10 @@ const ICON = {
   minus: svgIcon('<path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
   plus: svgIcon('<path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
   chev: `<span class="chev">${svgIcon('<path d="M6 3.5L10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 14)}</span>`,
+  down: `<span class="chev">${svgIcon('<path d="M3.5 6L8 10.5 12.5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 14)}</span>`,
+  list: svgIcon('<path d="M2 4h1M6 4h8M2 8h1M6 8h8M2 12h1M6 12h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 16),
+  check: svgIcon('<path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 12),
+  note: svgIcon('<path fill="currentColor" d="M3.4 2.5h9.2A1.4 1.4 0 0 1 14 3.9v6a1.4 1.4 0 0 1-1.4 1.4H8.2L5 14v-2.7H3.4A1.4 1.4 0 0 1 2 9.9v-6a1.4 1.4 0 0 1 1.4-1.4z"/>', 13),
   clock: svgIcon('<path d="M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zM8 5v3.2l2.2 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 16),
   fit: svgIcon('<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 18),
 };
@@ -800,15 +828,10 @@ function paintBar() {
   $("tName").setAttribute("aria-label", `Reviewer: ${reviewer()}. Change the name`);
 }
 function state(text, kind) { const s = $("saveState"); s.textContent = text; s.className = "status " + (kind || ""); }
-$("tSidebar").onclick = () => {
-  const rail = $("app").classList.toggle("rail");
-  store.set("tg-review-collapsed", rail ? "1" : "0"); renderIndex(); refit();
-};
 $("tName").onclick = async () => {
   if (await askName(true)) { FB.reviewer = reviewer(); paintBar(); touched(null); }
 };
 $("tSave").onclick = () => saveRound();
-$("skip").onclick = (ev) => { ev.preventDefault(); $("content").focus(); };   // the address keeps the item shown
 $("tInsp").onclick = () => toggleInspector();
 function paintInsp() {               // the bar's comments button: shown with a figure only
   const t = $("tInsp"), l = inspOpen ? "Hide the comments (C)" : "Show the comments (C)";
@@ -915,7 +938,7 @@ async function startRound() {
   FB = TG.blank(M.work, M.round, reviewer()); FB.preferred_palette = PREF; paintBar();
 }
 
-/* ---------- sidebar ---------- */
+/* ---------- what can be shown ---------- */
 function buildItems() {
   const ps = M.proposals || [];
   let pals = [...ps.map((p) => ({ type: "proposal", key: pkeyOf(p), p })),
@@ -927,7 +950,7 @@ function buildItems() {
   items = [...pals, ...M.figures.map((f) => ({ type: "figure", f }))];
 }
 const keyOf = (it) => (!it ? null : it.type === "figure" ? "f:" + it.f.id : "p:" + it.key);
-/* the palette the sidebar's icon shows when none is preferred: Custom, the engine's default, else the first */
+/* the palette the menu's icon shows when none is preferred: Custom, the engine's default, else the first */
 const defaultPalette = () => (items.some((x) => x.key === CUSTOM) ? CUSTOM : (items.find((x) => x.type === "proposal") || {}).key);
 function palVersion() {              // the version id of the preferred palette's build of a figure, or null
   const it = PREF && items.find((x) => x.type === "proposal" && x.key === PREF);
@@ -1012,76 +1035,170 @@ const filterCats = () => ((M.categories || []).length > 1 ? M.categories : []); 
 const shownIds = () => new Set(TG.shownFigures(M.figures, filterCats(), catOn).map((f) => f.id));
 const listed = (k, ids) => { const it = items[k]; return !!it && (it.type === "proposal" ? palOpen : ids.has(it.f.id)); };
 const miniOf = (p) => p.roles[0] ? p.roles[0].colors.slice(0, 4).map((c) => `<i style="background:${esc(c)}"></i>`).join("") : "";
-function renderIndex() {
+/* ---------- the menu (0.1.14) ----------
+   The button names what is shown; the menu lists the palettes and the figures. Choosing one shows it and hides the menu;
+   the filter, the fold and the stars leave it open. Focus goes to the row shown and back to the button. */
+const phone = matchMedia("(max-width: 700px)");   // as in the style: below it the menu is a sheet over the page
+let menuOpen = false;
+const menuHas = (k) => items.some((x) => x.type === k);
+function renderIndex() {             // after any change: the button, and the list when it is open
+  const b = $("mbtn"), it = items[cur], things = [menuHas("figure") && "a figure", menuHas("proposal") && "a palette"].filter(Boolean).join(" or ");
+  const cat = it && it.type === "figure" && (M.categories || []).find((c) => c.id === it.f.category);
+  const what = !it ? "" : it.type === "proposal" ? `Palettes · ${it.p.name}` : cat ? `${cat.title} · ${it.f.short}` : it.f.label;
+  b.hidden = !things;
+  b.innerHTML = `${ICON.list}<span class="t">${esc(what || `Choose ${things}`)}</span>${ICON.down}`;
+  b.setAttribute("aria-label", what ? `${what}. Choose ${things}` : `Choose ${things}`);
+  if (menuOpen) renderMenu();
+}
+function renderMenu() {
   const nav = $("index"), cats = filterCats(), ids = shownIds();
   const pals = items.map((it, k) => [it, k]).filter(([it]) => it.type === "proposal");
   const figs = items.map((it, k) => [it, k]).filter(([it]) => it.type === "figure");
   let html = "";
   if (pals.length) {                       // the colour proposals, folded under one row; its icon the preferred palette
     const lead = items.find((x) => x.type === "proposal" && x.key === (PREF || defaultPalette()));
-    const n = pals.reduce((m, [it]) => m + TG.proposalCount(FB, it.key), 0);
     html += `<button type="button" class="row ghead" id="palToggle" aria-expanded="${palOpen}" aria-controls="palList"
-      title="Colour proposals (${pals.length}): ${palOpen ? "fold" : "unfold"} them · the icon shows ${lead ? esc(lead.p.name) : ""}, ${PREF ? "your preferred palette" : "the default palette"}${counted(n)}">
+      title="Colour proposals (${pals.length}): ${palOpen ? "fold" : "unfold"} them · the icon shows ${lead ? esc(lead.p.name) : ""}, ${PREF ? "your preferred palette" : "the default palette"}">
       <span class="lead"><span class="mini stack" aria-hidden="true">${lead ? miniOf(lead.p) : ""}</span></span><span class="t">Palettes</span>
       <span class="meta">${ICON.chev}</span></button><ul id="palList"${palOpen ? "" : " hidden"}>`;
-    for (const [it, k] of pals) {          // no count badge; the count is in the tooltip
+    for (const [it, k] of pals) {
       const on = k === cur ? ' aria-current="page"' : "", pref = it.key === PREF, name = esc(it.p.name);
-      html += `<li><a class="row palrow" href="#proposal-${esc(it.key)}" data-k="${k}"${on} title="${name}: ${esc(it.p.character)}${pref ? " · your preferred palette" : ""}${counted(TG.proposalCount(FB, it.key))}">
+      html += `<li><a class="row palrow" href="#proposal-${esc(it.key)}" data-k="${k}"${on} title="${name}: ${esc(it.p.character)}${TG.proposalCount(FB, it.key) ? " · commented" : ""}">
         <span class="lead"><span class="mini${pref ? " prefpal" : ""}" aria-hidden="true">${miniOf(it.p)}</span></span><span class="t">${name}</span></a>
         <button type="button" class="pstar" data-key="${esc(it.key)}" aria-pressed="${pref}" aria-label="${pref ? `${name} is your preferred palette; unset it` : `Make ${name} your preferred palette`}"
-          title="${pref ? "Your preferred palette: click to unset it" : "Make it your preferred palette: shown first in every figure"}">${ICON.star(12)}</button></li>`;
+          title="${pref ? "Your preferred palette: click to unset it" : "Make it your preferred palette: shown first in every figure"}">${ICON.star(14)}</button></li>`;
     }
     html += "</ul>";
+    if (figs.length) html += `<div class="gh" role="separator"></div>`;
   }
-  if (figs.length) {
-    html += `<div class="gh" role="separator"></div>`;
-    const withFigs = cats.filter((c) => figs.some(([it]) => it.f.category === c.id));
-    if (cats.length) html += `<div class="cats" role="group" aria-label="List the figures of these categories">${withFigs.map((c) =>
-      `<button type="button" data-cat="${esc(c.id)}" aria-pressed="${catOn.has(c.id)}" title="${esc(c.title)}: ${catOn.has(c.id) ? "hide" : "list"} its ${figs.filter(([it]) => it.f.category === c.id).length} figures">${esc(c.title)}</button>`).join("")}</div>`;
-    let group = null;
-    for (const [it, k] of figs) {
-      if (!ids.has(it.f.id)) continue;
-      const cat = cats.length ? cats.find((c) => c.id === it.f.category) : null, g = cat ? cat.id : "";
-      if (group === null || g !== group) {
-        if (group !== null) html += "</ul>";
-        group = g;
-        html += (cat ? `<h2 class="ch" title="${esc(cat.title)}">${esc(cat.title)}</h2>` : "") + "<ul>";
-      }
-      const f = it.f, on = k === cur ? ' aria-current="page"' : "", n = TG.figureCount(FB, f.id), star = TG.preferred(FB, f.id);
-      html += `<li><a class="row" href="#${esc(f.id)}" data-k="${k}"${on} title="${esc(f.label)} · ${esc(f.title)}${star ? " · preferred version chosen" : ""}${counted(n)}">
-        <span class="lead"><span class="short">${esc(f.short)}</span></span><span class="t">${esc(f.title)}</span>
-        <span class="meta">${star ? `<span class="star">${ICON.star(12)}</span>` : ""}</span></a></li>`;
+  const withFigs = cats.filter((c) => figs.some(([it]) => it.f.category === c.id));
+  let group = null;
+  for (const [it, k] of figs) {
+    if (!ids.has(it.f.id)) continue;
+    const cat = cats.find((c) => c.id === it.f.category), g = cat ? cat.id : "";
+    if (group === null || g !== group) {
+      if (group !== null) html += "</ul>";
+      group = g;
+      html += cat ? `<h2 class="ch" id="cat-${esc(g)}">${esc(cat.title)}</h2><ul aria-labelledby="cat-${esc(g)}">` : "<ul>";
     }
-    if (group !== null) html += "</ul>";
-    else if (cats.length) html += `<p class="none">No category on: no figure is listed.</p>`;
+    const f = it.f, on = k === cur ? ' aria-current="page"' : "";
+    html += `<li><a class="row" href="#${esc(f.id)}" data-k="${k}"${on}>
+      <span class="lead"><span class="short">${esc(f.short)}</span></span><span class="t">${esc(f.title)}</span>
+      <span class="meta">${TG.figureCount(FB, f.id) ? `<span class="note" role="img" aria-label="commented" title="Commented in this round">${ICON.note}</span>` : ""}${
+        TG.preferred(FB, f.id) ? `<span class="star" role="img" aria-label="preferred version chosen" title="Preferred version chosen">${ICON.star(14)}</span>` : ""}</span></a></li>`;
   }
-  nav.innerHTML = html;
-  nav.querySelectorAll("a.row").forEach((a) => { a.onclick = (ev) => { ev.preventDefault(); show(+a.dataset.k); }; });
+  if (group !== null) html += "</ul>";
+  else if (figs.length) html += `<p class="none">No category on: no figure is listed.</p>`;
+  /* the list is written anew: the control in use keeps the focus, and the list its place */
+  const menu = $("menu"), y = nav.scrollTop, a = document.activeElement, d = menu.contains(a) ? a.dataset : null, id = d && a.id;
+  $("cats").hidden = !withFigs.length;
+  $("cats").innerHTML = withFigs.map((c) => `<button type="button" data-cat="${esc(c.id)}" aria-pressed="${catOn.has(c.id)}"
+    title="${catOn.has(c.id) ? "Hide" : "List"} its ${figs.filter(([it]) => it.f.category === c.id).length} figures">${catOn.has(c.id) ? ICON.check : ""}${esc(c.title)}</button>`).join("");
+  nav.innerHTML = html; nav.scrollTop = y;
+  if (d && !menu.contains(document.activeElement)) {
+    const was = [...menu.querySelectorAll("button, a")].find((e) => (id ? e.id === id : ["cat", "key", "k"].some((p) => d[p] !== undefined && e.dataset[p] === d[p])));
+    (was || nav.querySelector(".row")).focus({ preventScroll: true });
+  }
+  nav.querySelectorAll("a.row").forEach((r) => { r.onclick = (ev) => { ev.preventDefault(); choose(+r.dataset.k); }; });
   nav.querySelectorAll(".pstar").forEach((b) => { b.onclick = () => setPreferredPalette(b.dataset.key === PREF ? null : b.dataset.key); });
-  nav.querySelectorAll(".cats button").forEach((b) => { b.onclick = () => toggleCategory(b.dataset.cat); });
-  const pt = $("palToggle");
-  if (pt) pt.onclick = () => { palOpen = !palOpen; store.set(GKEY(), palOpen ? "1" : "0"); renderIndex(); };
-  labelShift();
+  $("cats").querySelectorAll("button").forEach((b) => { b.onclick = () => toggleCategory(b.dataset.cat); });
+  if (pals.length) $("palToggle").onclick = () => { palOpen = !palOpen; store.set(GKEY(), palOpen ? "1" : "0"); renderIndex(); };
+  labelShift(); menuMore();
 }
-/* A category on or off (0.1.9). The list changes, nothing scrolls; a figure shown whose category goes off gives way
-   to the first figure listed, or, with none, to an empty page. */
+function menuMore() {                // the fade at the list's end: more rows below
+  const l = $("index"); $("menu").classList.toggle("more", l.scrollHeight - l.scrollTop - l.clientHeight > 8);
+}
+function choose(k) {                 // he chooses, it hides
+  show(k); closeMenu();
+  $("content").scrollTop = 0; if (phone.matches) scrollTo(0, 0);
+}
+function openMenu() {
+  if (menuOpen || $("mbtn").hidden) return;
+  if (items[cur] && items[cur].type === "proposal") palOpen = true;
+  menuOpen = true; $("menu").hidden = $("scrim").hidden = false; sheetSize(false); menuState(); renderIndex();
+  const l = $("index"), r = l.querySelector('[aria-current="page"]') || l.querySelector(".row") || $("cats").querySelector("button");
+  const a = r.getBoundingClientRect(), b = l.getBoundingClientRect();
+  if (l.contains(r) && a.bottom > b.bottom - 44) l.scrollTop += a.top - b.top - b.height / 2;   // the row shown, in the middle
+  r.focus({ preventScroll: true }); menuMore();
+}
+function closeMenu() {
+  if (!menuOpen) return;
+  menuOpen = false; $("menu").hidden = $("scrim").hidden = true; menuState();
+  $("mbtn").focus({ preventScroll: true });
+}
+function menuState() {               // a sheet covers the page, which then takes no focus; the desktop's panel does not
+  const modal = menuOpen && phone.matches;
+  $("mbtn").setAttribute("aria-expanded", String(menuOpen));
+  document.body.classList.toggle("menuopen", menuOpen);
+  document.querySelector(".bar").inert = $("content").inert = modal;
+  if (modal) $("menu").setAttribute("aria-modal", "true"); else $("menu").removeAttribute("aria-modal");
+}
+function sheetSize(large) {
+  $("menu").classList.toggle("large", large);
+  $("grab").setAttribute("aria-label", large ? "Make the menu shorter" : "Make the menu taller");
+  menuMore();
+}
+$("mbtn").onclick = () => (menuOpen ? closeMenu() : openMenu());
+$("mclose").onclick = $("scrim").onclick = closeMenu;
+$("index").onscroll = menuMore;
+$("menu").ontransitionend = menuMore;
+phone.onchange = menuState;
+document.addEventListener("pointerdown", (ev) => {   // a press outside closes it and still does what it pressed
+  if (menuOpen && ev.target !== $("scrim") && !$("menu").contains(ev.target) && !$("mbtn").contains(ev.target)) closeMenu();
+}, true);
+$("menu").addEventListener("focusout", (ev) => {     // Tab past its end: closed, the focus where it went
+  const to = ev.relatedTarget;
+  if (!menuOpen || !to || $("menu").contains(to) || to === $("mbtn")) return;
+  closeMenu(); to.focus({ preventScroll: true });
+});
+/* the sheet's top follows the finger: up makes it tall, down half as tall, then closes it; a tap on the grabber does
+   the first two */
+(() => {
+  const head = $("mhead"), menu = $("menu");
+  let from = null, moved = false;
+  head.onpointerdown = (ev) => {
+    if (!phone.matches || ev.target.closest(".mclose, .cats button")) return;
+    from = { y: ev.clientY, h: menu.offsetHeight }; moved = false;
+  };
+  head.onpointermove = (ev) => {
+    if (!from) return;
+    const d = ev.clientY - from.y;
+    if (!moved && Math.abs(d) <= 12) return;
+    if (!moved) { moved = true; head.setPointerCapture(ev.pointerId); menu.classList.add("dragging"); }
+    menu.style.height = Math.max(120, Math.min(innerHeight * .92, from.h - d)) + "px";
+  };
+  const end = (ev) => {
+    if (!from) return;
+    const d = ev.type === "pointerup" ? ev.clientY - from.y : 0, large = menu.classList.contains("large");
+    from = null; menu.classList.remove("dragging"); menu.style.height = "";
+    if (!moved) return;
+    if (d < -40) sheetSize(true);
+    else if (d > 40) { if (large && d < 260) sheetSize(false); else closeMenu(); }
+  };
+  head.onpointerup = head.onpointercancel = end;
+  $("grab").onclick = () => { if (!moved) sheetSize(!menu.classList.contains("large")); moved = false; };
+})();
+function menuKey(k, go) {            // the keys while it is open: up and down its rows, Home, End, Esc and F close it
+  if (k === "escape" || k === "f") return go(closeMenu);
+  const dir = k === "arrowdown" || k === "s" ? 1 : k === "arrowup" || k === "w" ? -1 : 0;
+  const rows = [...$("index").querySelectorAll(".row")].filter((r) => r.offsetParent), at = document.activeElement;
+  const i = rows.indexOf((at.closest("li") || at.parentNode).querySelector(".row"));
+  const to = dir ? rows[Math.max(0, Math.min(rows.length - 1, i + dir))] : k === "home" ? rows[0] : k === "end" ? rows[rows.length - 1] : null;
+  if (to) go(() => { to.focus({ preventScroll: true }); to.scrollIntoView({ block: "nearest" }); });
+}
+/* A category on or off (0.1.9): the list changes; the figure shown stays until another is chosen (0.1.14). */
 function toggleCategory(id) {
   if (catOn.has(id)) catOn.delete(id); else catOn.add(id);
   store.set(CKEY(), JSON.stringify([...catOn]));
-  const it = items[cur];
-  if (it && it.type === "proposal") return renderIndex();
-  const ids = shownIds();
-  if (it && ids.has(it.f.id)) return renderIndex();
-  const k = items.findIndex((x) => x.type === "figure" && ids.has(x.f.id));
-  if (k >= 0) show(k); else showNone();
+  renderIndex();
 }
 function showNone() {
   cur = -1;
   history.replaceState(null, "", location.pathname + location.search);
-  $("content").innerHTML = `<p class="empty">No figure is listed: turn on a category in the sidebar to list its figures.</p>`;
+  $("content").innerHTML = `<p class="empty">No figure is shown: open the menu (F), turn on a category and choose a figure.</p>`;
   paintInsp(); renderIndex();
 }
-function step(dir) {                 // the next item listed in the sidebar, up or down
+function step(dir) {                 // the next item listed in the menu, up or down
   const ids = shownIds();
   for (let k = cur + dir; k >= 0 && k < items.length; k += dir) if (listed(k, ids)) return show(k);
 }
@@ -1103,14 +1220,12 @@ function labelShift() {
     el.style.setProperty("--dx", (t.width / 2 - (t.actualBoundingBoxRight - t.actualBoundingBoxLeft) / 2).toFixed(2) + "px");
   }
 }
-const counted = (n) => (n ? ` · ${n} comment${n === 1 ? "" : "s"}` : "");
 function show(k, keep) {
   cur = Math.max(0, Math.min(items.length - 1, k));
   const it = items[cur];
   if (it.type === "proposal") { store.set(PKEY(), it.p.key); renderProposal(it); }
   else renderFigure(it.f, keep);
   paintInsp(); renderIndex();
-  if (!keep) { const a = document.querySelector('#index [aria-current="page"]'); if (a) a.scrollIntoView({ block: "nearest" }); }
 }
 function figureItem(fid) { return items.findIndex((it) => it.type === "figure" && it.f.id === fid); }
 
@@ -1165,13 +1280,14 @@ function renderFigure(f, keep) {
         ${vnotes.length ? `<p class="label" style="margin-top:12px">Comments on single versions</p><ul class="notes">${vnotes.map((e) => `<li><span class="who">${esc(TG.labelOf(f, e.version))}</span>${esc(e.comment)}</li>`).join("")}</ul>` : ""}
       </section>
       <details class="card"><summary>Keyboard shortcuts</summary><dl class="keys">
-        <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>previous or next item listed in the sidebar</dd>
+        <dt><kbd>F</kbd></dt><dd>open or close the menu of figures and palettes; in it, <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd></dd>
+        <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>previous or next item listed in the menu</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></dt><dd>previous or next version</dd>
         <dt><kbd>V</kbd></dt><dd>show or hide the versions</dd>
         <dt><kbd>C</kbd></dt><dd>show or hide the comments</dd>
         <dt><kbd>M</kbd></dt><dd>mark a region: drag a rectangle on the figure</dd>
         <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>zoom in, zoom out, fit; Ctrl+wheel zooms, drag pans</dd>
-        <dt><kbd>Esc</kbd></dt><dd>leave a text box or stop marking a region</dd></dl>
+        <dt><kbd>Esc</kbd></dt><dd>close the menu, leave a text box or stop marking a region</dd></dl>
         <p class="hint" style="margin-top:8px">Keys do nothing while you type.</p></details>
     </div>
   </aside></div>`;
@@ -1356,7 +1472,6 @@ function zoomBy(k, cx, cy) {          // cx, cy: the point kept still, from the 
   drawSoon();
 }
 function fit() { Z = { z: 1, px: 0, py: 0 }; applyZoom(); }
-function refit() { setTimeout(() => { sizeStages(); applyZoom(); }, 50); }
 function setupStage(st) {
   st.addEventListener("wheel", (ev) => {
     if (!ev.ctrlKey) return;
@@ -1421,7 +1536,7 @@ addEventListener("resize", () => { sizeStages(); applyZoom(); });
 /* ---------- a colour proposal (comments on the proposal, each palette and each colour, an example
    beside each palette and proposed colours) ----------
    The figures drawn with each proposal are the engine's own builds (`lienzo build --set palette=<key>`), listed among each
-   figure's versions; choosing a proposal in the sidebar shows every figure with it. Nothing here changes a figure. */
+   figure's versions; choosing a proposal in the menu shows every figure with it. Nothing here changes a figure. */
 function renderProposal(it) {
   const p = it.p, key = it.key, box = $("content"), cu = !!p.custom;
   history.replaceState(null, "", "#proposal-" + key);
@@ -1670,6 +1785,8 @@ document.addEventListener("keydown", (ev) => {
   if (typing(ev.target)) { if (ev.key === "Escape") ev.target.blur(); return; }
   if (!M || !FB || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const k = ev.key.toLowerCase(), go = (fn) => { ev.preventDefault(); fn(); };
+  if (menuOpen) return menuKey(k, go);
+  if (k === "f") return go(openMenu);
   if (k === "arrowdown" || k === "s") return go(() => step(1));
   if (k === "arrowup" || k === "w") return go(() => step(-1));
   const it = items[cur];
@@ -1688,7 +1805,6 @@ document.addEventListener("keydown", (ev) => {
 
 /* ---------- start ---------- */
 (async () => {
-  if (store.get("tg-review-collapsed") === "1") $("app").classList.add("rail");
   M = STATIC ? EMB : await (await fetch("/api/manifest")).json();
   M.figures = [...M.figures.filter((f) => f.kind === "manuscript"), ...M.figures.filter((f) => f.kind !== "manuscript")];
   let on = null;                                   // the category filter: every category on until changed
@@ -1744,7 +1860,7 @@ document.addEventListener("keydown", (ev) => {
   let k = items.findIndex((x) => (x.type === "figure" ? x.f.id === h : "proposal-" + x.key === h));
   if (h === "palettes") k = items.findIndex((x) => x.type === "proposal" && x.p.key === (store.get(PKEY()) || ""));
   const ids = shownIds();
-  if (k < 0 || (items[k].type === "figure" && !ids.has(items[k].f.id))) k = items.findIndex((x) => x.type === "figure" && ids.has(x.f.id));
+  if (k < 0) k = items.findIndex((x) => x.type === "figure" && ids.has(x.f.id));
   if (k < 0 && !M.figures.length) k = 0;          // no figures: the first colour proposal
   if (k >= 0 && items[k]) show(k); else showNone();
 })();

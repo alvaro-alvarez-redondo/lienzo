@@ -1,4 +1,4 @@
-"""The review page works from the HTML alone. «Finish round…» is an ordinary download of the round file; the sidebar
+"""The review page works from the HTML alone. «Finish round…» is an ordinary download of the round file; the menu
 and the main pane scroll on their own; the bars are slimmer; a page still holding the saved comments is not
 rebuilt over."""
 
@@ -26,17 +26,17 @@ def test_save_is_a_plain_download_in_any_browser():
     assert "`feedback-${M.round}-${TG.slug(reviewer())}-${stamp()}.json`" in html
 
 
-def test_sidebar_and_main_pane_scroll_on_their_own():
+def test_menu_and_main_pane_scroll_on_their_own():
     css = _css(static.PAGE.read_text(encoding="utf-8"))
     assert "\nbody { overflow: hidden; }" in css
-    assert "height: calc(100vh - var(--bar-h))" in _rule(css, ".app")
-    assert "overflow-y: auto" in _rule(css, ".sidebar") and "overflow-y: auto" in _rule(css, ".content")
+    assert "height: calc(100vh - var(--bar-h))" in _rule(css, ".content")
+    assert "overflow-y: auto" in _rule(css, ".mlist") and "overflow-y: auto" in _rule(css, ".content")
 
 
 def test_bars_are_slimmer():
     css = _css(static.PAGE.read_text(encoding="utf-8"))
-    assert "--bar-h: 40px; --sidebar-w: 176px;" in css          # were 56 and 272; the sidebar 216 until 0.1.9
-    assert "height: 32px" in _rule(css, ".row")                  # rows were 44
+    assert "--bar-h: 40px;" in css                               # was 56
+    assert "min-height: 32px" in _rule(css, ".row")              # rows were 44; a long title takes more lines (0.1.14)
 
 
 def test_a_page_with_saved_comments_is_not_rebuilt_over(tmp_path):

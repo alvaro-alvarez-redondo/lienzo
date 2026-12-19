@@ -86,4 +86,3 @@ def test_the_stage_lets_the_browser_scroll_vertically():
     assert re.search(r"\.stage\.marking \{[^}]*touch-action: none;", css)
     phone = css[css.index("@media (max-width: 700px)"):]
     assert "min-height: 0" in re.search(r"\.stage \{([^}]*)\}", phone).group(1)   # the 300 px floor made a band too
-    assert "overscroll-behavior-y: auto" in re.search(r"\.sidebar \{([^}]*)\}", phone).group(1)

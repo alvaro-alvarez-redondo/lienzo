@@ -5,7 +5,6 @@ Chromium-family browser (as in test_page_rail) with one figure of 28 versions:
 - on a phone the figure comes before its version strip;
 - the version strip went back to its first card at every click, and the version shown (the newest) sat off screen;
   a re-render of the same version (marking a region) keeps the strip where the reviewer scrolled it;
-- the narrowed sidebar on a phone was one 40 px column down the screen; now its rows sit side by side;
 - Enter in the name dialog pressed its hidden Cancel (the form's first submit button)."""
 
 import base64
@@ -32,9 +31,7 @@ setTimeout(() => {
   const box = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect();
                        return [b.left, b.top, b.right, b.bottom]; };
   const out = { H: innerHeight, stage: box(".stage"), title: box(".tcard"), cap: box(".capcard"), pref: box(".pcard"),
-                strip: box("#versions"), shown: box(".vcard.shown"), sidebar: box(".sidebar"),
-                tops: [...document.querySelectorAll('.sidebar a.row[href^="#demo"]')].filter((e) => e.offsetParent)
-                        .map((e) => Math.round(e.getBoundingClientRect().top)) };
+                strip: box("#versions"), shown: box(".vcard.shown") };
   const s = document.getElementById("versions");
   s.scrollLeft = 400; out.left0 = s.scrollLeft;
   const q = s.getBoundingClientRect();
@@ -54,25 +51,25 @@ setTimeout(() => {
 </script>"""
 
 
-def _page(tmp_path, rail):
+def _page(tmp_path):
     (tmp_path / "out" / "demo").mkdir(parents=True, exist_ok=True)
     html = static.build(tmp_path / "fr", "demo", "26_12_19a", tmp_path / "out").read_text(encoding="utf-8")
     m = re.search(r'(<script id="tg-data" type="application/json">)(.*?)(</script>)', html, re.S)
     model = json.loads(m.group(2))
     model.update(proposals=[], figures=FIGURES, categories=[{"id": "a", "title": "A"}, {"id": "b", "title": "B"}])
     pre = "<script>" + "".join(f"localStorage.setItem({json.dumps(k)}, {json.dumps(v)});" for k, v in {
-        "tg-review-reviewer": "Test", "tg-review-history": "1", "tg-review-collapsed": "1" if rail else "0"}.items()) + "</script>"
+        "tg-review-reviewer": "Test", "tg-review-history": "1"}.items()) + "</script>"
     html = html[:m.start()] + m.group(1) + json.dumps(model).replace("</", "<\\/") + m.group(3) + html[m.end():]
     html = html.replace("<body>", "<body>" + pre, 1).replace("</body>", MEASURE + "</body>")
-    page = tmp_path / f"critique-{int(rail)}.html"
+    page = tmp_path / "critique.html"
     page.write_text(html, encoding="utf-8")
     return page
 
 
-def draw(tmp_path, rail, size):
-    page = _page(tmp_path, rail)
+def draw(tmp_path, size):
+    page = _page(tmp_path)
     run = subprocess.run([BROWSER, "--headless=new", "--disable-gpu", "--no-first-run",
-                          f"--user-data-dir={tmp_path / ('profile-' + str(int(rail)) + '-' + size)}", f"--window-size={size}",
+                          f"--user-data-dir={tmp_path / ('profile-' + size)}", f"--window-size={size}",
                           "--virtual-time-budget=4000", "--allow-file-access-from-files", "--dump-dom",
                           page.as_uri() + "#demo-f1"], capture_output=True, text=True, encoding="utf-8", timeout=120)
     g = re.findall(r'<pre id="geom">(\{.*?)</pre>', run.stdout, re.S)
@@ -87,7 +84,7 @@ def _inside(a, b):
 @needs_browser
 @pytest.mark.parametrize("size", ["1280,800", "1024,768", "500,812"], ids=["desktop", "narrow", "phone"])
 def test_the_version_strip_keeps_its_place_and_shows_the_version_shown(tmp_path, size):
-    g = draw(tmp_path, False, size)
+    g = draw(tmp_path, size)
     assert _inside(g["shown"], g["strip"]), g                  # the newest, shown first, is in view
     assert g["left0"] > 0 and g["left1"] == pytest.approx(g["left0"], abs=1), g   # a click no longer resets the strip
     assert _inside(g["shownAfter"], g["stripAfter"]), g
@@ -96,22 +93,15 @@ def test_the_version_strip_keeps_its_place_and_shows_the_version_shown(tmp_path,
 
 @needs_browser
 def test_narrow_window_has_only_the_title_above_the_figure(tmp_path):
-    g = draw(tmp_path, False, "1024,768")
+    g = draw(tmp_path, "1024,768")
     assert g["title"][3] <= g["stage"][1] <= g["cap"][1] <= g["pref"][1], g   # title, figure, caption, preferred version
     assert g["stage"][3] <= g["H"], g                                        # the whole figure on the first screen
 
 
 @needs_browser
 def test_on_a_phone_the_figure_comes_before_its_versions(tmp_path):
-    g = draw(tmp_path, False, "500,812")
+    g = draw(tmp_path, "500,812")
     assert g["stage"][3] <= g["strip"][1], g
-
-
-@needs_browser
-def test_narrowed_sidebar_on_a_phone_puts_its_rows_side_by_side(tmp_path):
-    g = draw(tmp_path, True, "500,812")
-    assert len(g["tops"]) == len(FIGURES) and len(set(g["tops"])) < len(FIGURES) / 3, g   # several rows per line
-    assert g["sidebar"][3] - g["sidebar"][1] < 200, g
 
 
 def test_dialog_cancel_buttons_do_not_take_the_enter_key():
@@ -122,9 +112,6 @@ def test_dialog_cancel_buttons_do_not_take_the_enter_key():
         assert submit and f'id="{ok}"' in submit[0], (dlg, submit)         # Enter presses OK, never Cancel
 
 
-def test_rail_separates_categories_and_touch_rules():
+def test_touch_rules():
     css = static.PAGE.read_text(encoding="utf-8")
-    assert ".app.rail .sidebar ul + .ch { display: block; height: 0;" in css and "border-top: 1px solid" in css
-    assert '@media (hover: none) { .sidebar .pstar { opacity: 1; } }' in css
     assert re.search(r"@media \(pointer: coarse\) \{[^}]*?select, input\[type=\"text\"\], textarea \{ font-size: 16px; \}", css)
-    assert 'class="skip" id="skip" href="#content"' in css and 'id="content" tabindex="-1"' in css

@@ -1,4 +1,4 @@
-"""0.1.9: a leaner review page. A narrower sidebar whose categories filter the figure list (any number on, none on:
+"""0.1.9: a leaner review page. A menu whose categories filter the figure list (any number on, none on:
 no figure); the colour proposals folded under one row, with a preferred palette the page shows first, kept in the
 browser and in the round; the figure's title, caption (folded) and preferred version as cards; the versions, single,
 compare and resolved controls and the per-version comment gone; zoom on the figure, the comments toggle in the bar."""
@@ -16,6 +16,7 @@ NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="Node is not installed")
 REMOVED = ('id="bStrip"', 'id="vSingle"', 'id="vCompare"', 'id="dAll"', 'id="cVer"', 'id="bInsp"', 'id="catSel"',
            "Show versions", "Hide versions", ">Single<", ">Compare<", "Resolved", "Comment on the version", "Shift+click", "shiftKey", "Compared",   # 0.1.13: no compare
+           "sidebar", 'id="tSidebar"', "tg-review-collapsed", ".rail", 'class="skip"',   # 0.1.14: the menu in its place
            'id="pSave"', "Save choice", ">Save<")
 
 
@@ -42,7 +43,7 @@ def test_removed_controls_are_gone_and_the_moved_ones_are_where_asked():
     for gone in REMOVED:
         assert gone not in html, gone
     bar = html[html.index('<header class="bar">'):html.index("</header>")]
-    assert 'id="tSidebar"' in bar and 'id="tInsp"' in bar               # comments toggle: right of the sidebar's bar
+    assert 'id="mbtn"' in bar and 'id="tInsp"' in bar                   # the menu's button, the comments toggle
     assert bar.index('id="tInsp"') > bar.index('id="tSave"')
     view = html[html.index('<div class="view'):html.index('<div class="grip"')]
     assert 'class="figbar zoombar"' in view and 'id="zIn"' in view            # zoom on the figure viewer
@@ -66,9 +67,9 @@ def test_shortcuts_that_replace_the_buttons_are_listed():
         assert k in html, k
 
 
-def test_sidebar_is_narrower_and_filters_by_category():
+def test_the_menu_filters_by_category():
     html = _page()
-    assert "--sidebar-w: 176px;" in html and 'class="cats"' in html and "toggleCategory" in html
+    assert 'class="cats"' in html and "toggleCategory" in html
     assert "tg-review-cats-" in html and "No category on: no figure is listed." in html
 
 
