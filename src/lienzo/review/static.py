@@ -22,7 +22,8 @@ that still holds comments saved inside it (an older `tg-comments` block) is not 
 `figures/<figure>/example.js` holds the figure's engine SVG with its colours named by role (`review.examples`),
 which the colour-proposal view redraws beside each palette with that proposal and the reviewer's proposed colours.
 The manifest's `examples` list every main figure by the palette rows it paints (`rows`, `live`); `example.js` is
-written only for a figure the page can redraw, and the page shows the engine's build with the proposal for the rest.
+written only for a figure the page can redraw; for the rest the page shows the engine's build with the proposal, and in
+Custom the newest default build, if its version says it was drawn in Custom (`palette`).
 """
 
 from __future__ import annotations
@@ -222,7 +223,7 @@ def payload(work: str | None, round_name: str, out_root: Path | None = None
             rel = f"figures/{folder}/{name}.png"
             images[rel] = Path(v["path"])
             vs.append({"id": v["id"], "label": v["label"], "url": rel, **({"aliases": v["aliases"]} if v.get("aliases") else {}),
-                       **({"title": v["title"]} if v.get("title") else {})})
+                       **({k: v[k] for k in ("title", "palette") if v.get(k)})})
         public["figures"].append({**{x: f[x] for x in ("id", "title", "label", "kind", "short", "newest", "pub_caption")},
                                   **({"category": f["category"]} if combined else {}), "versions": vs})
     public["proposals"] = palettes.payload()   # the colour proposals, their figures among the versions

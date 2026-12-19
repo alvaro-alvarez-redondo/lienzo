@@ -328,6 +328,7 @@ kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px 
 .exbar select { flex: 1 1 14em; min-width: 0; }
 .exfig { background: #FFFFFF; border: 1px solid var(--separator); border-radius: 9px; padding: 8px; min-height: 120px; }
 .exfig svg, .exfig img { display: block; width: 100%; height: auto; }
+.exfig .hint { color: #55555A; }   /* the box is white in both modes, so its note is dark in both */
 .from { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }   /* Custom */
 .from select { min-height: 32px; }
 .exfig.placeholder { border: 2px dashed var(--orange, #C26A00); opacity: .7; }   /* (11): engine colours stand in */
@@ -654,6 +655,14 @@ const TG = (() => {
     return "#" + [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255;
       return Math.round((1 - (1 - c) * f) * 255).toString(16).padStart(2, "0"); }).join("").toUpperCase();
   }
+  /* The figures of one palette's example menu: every figure that paints it (`examples`: {id: {rows, live, url}}), in the
+     page's order; and the one shown first: of those the page redraws, the one that paints it most, else the first. */
+  const drawnLive = (ex, fid, role) => !!ex[fid] && !!ex[fid].url && (ex[fid].live || []).includes(role);
+  const usesPalette = (figures, ex, role) => figures.filter((f) => ex[f.id] && ex[f.id].rows[role]);
+  function firstExample(figures, ex, role) {
+    const all = usesPalette(figures, ex, role), live = all.filter((f) => drawnLive(ex, f.id, role));
+    return live.reduce((a, b) => (ex[b.id].rows[role] > ex[a.id].rows[role] ? b : a), live[0]) || all[0] || null;
+  }
   const rule0 = (hue, amountL) => lchHex(amountL[0], 0.008, hue);   // the base profile's _rule(0, hue, chroma)
   /* The colour a role takes in palette set P = {rows: {name: [hex…]}, names: {name: [slot…]}, keep: Set of rows to
      leave as drawn, amount_l, map}; null: leave the element as drawn. `map` (the pack's, M.paint) says which
@@ -742,7 +751,8 @@ const TG = (() => {
   return { FORMAT, ROUND_RE, now, slug, blank, normalise, entry, ensure, figureCount, newest, defaultIndex, canon,
            shownFigures, startIndex,
            labelOf, preferred, effective, findProposal, setProposal, proposalCount, total, merge, since, exported,
-           nextRound, earlierFor, earlierForProposal, setEdit, edits, hexOf, oklab, labHex, lchHex, hueOf, through, tint, paint };
+           nextRound, earlierFor, earlierForProposal, setEdit, edits, hexOf, oklab, labHex, lchHex, hueOf, through, tint, paint,
+           drawnLive, usesPalette, firstExample };
 })();
 if (typeof module !== "undefined") module.exports = TG;
 </script>
@@ -969,7 +979,7 @@ function setPreferredPalette(k) {
 }
 /* «Custom» : each palette taken from the proposal the reviewer chooses (FB.custom_palettes), with the colours
    proposed in that proposal's own panel; its colours can then be changed in Custom itself, as in any proposal (8).
-   Its figures are not built: the engine draws them from the saved choice. */
+   The engine draws the saved choice in the next release; until then the figures' newest builds are in Custom as it was. */
 const CUSTOM = "custom", EMPTY = "empty";        // (11): «Empty», a palette with no colours, for instructions
 const GREY = "grey";                             // a role with no palette chosen is greyscale
 /* a pack may adapt the palettes Custom takes from its proposals (r.earth: same role, order and count, each
@@ -1618,27 +1628,23 @@ function renderProposal(it) {
 /* ---------- the example beside each palette ----------
    A main figure that uses the palette, as the engine drew it (figures/<figure>/example.js: its SVG with every colour
    named by role), redrawn here with the proposal's palettes and the reviewer's proposed colours (TG.paint).
-every figure that uses the palette is listed; one the page cannot redraw (raster parts, too large, colours
-   of its own: review.examples) shows the engine's own build with the proposal, which proposed colours do not change.
-   «Custom» lists only the figures it can redraw: its figures are not built. */
+   Every figure that uses the palette is listed, in the page's order, under its paper; one the page cannot redraw (raster
+   parts, too large, colours of its own: review.examples) shows the engine's own build with the proposal, or, in
+   «Custom», its newest build if that was drawn in Custom; palettes and colours changed since do not show in it. */
 const exChoice = {};                                 // "proposal::palette" -> the figure shown
-const isLive = (fid, role) => { const e = (M.examples || {})[fid]; return !!e && !!e.url && (e.live || []).includes(role); };
-function exampleCases(r, liveOnly) {
-  const ex = M.examples || {};
-  return M.figures.filter((f) => ex[f.id] && ex[f.id].rows[r.role] && (!liveOnly || isLive(f.id, r.role)))
-    .sort((a, b) => (isLive(b.id, r.role) - isLive(a.id, r.role)) || (ex[b.id].rows[r.role] - ex[a.id].rows[r.role]));
-}
+const isLive = (fid, role) => TG.drawnLive(M.examples || {}, fid, role);
 function exampleBox(it, r, ri) {
-  const cu = !!it.p.custom, cases = exampleCases(r, cu), all = cu ? exampleCases(r, false).length : cases.length;
-  const later = all - cases.length, use = (k) => `${k} figure${k === 1 ? "" : "s"} on this page use${k === 1 ? "s" : ""} this palette`;
-  const rest = later ? ` ${later} more ${later === 1 ? "uses" : "use"} it and render${later === 1 ? "s" : ""} from the saved choice in the next round.` : "";
-  if (!cases.length) return `<div class="pex"><div class="exnone">${all ? `No figure that uses this palette can be redrawn here.${rest}` : "No figure on this page uses this palette."}</div></div>`;
+  const cu = !!it.p.custom, ex = M.examples || {}, cases = TG.usesPalette(M.figures, ex, r.role), n = cases.length;
+  if (!n) return `<div class="pex"><div class="exnone">No figure on this page uses this palette.</div></div>`;
+  const first = TG.firstExample(M.figures, ex, r.role), built = cu ? " (last build)" : " (engine build)";
+  const options = (fs) => fs.map((f) => `<option value="${esc(f.id)}"${f === first ? " selected" : ""}>${esc(f.short)} · ${esc(f.title)}${isLive(f.id, r.role) ? "" : built}</option>`).join("");
+  const papers = filterCats().map((c) => [c, cases.filter((f) => f.category === c.id)]).filter(([, fs]) => fs.length);
   return `<div class="pex"><div class="exbar"><label class="label" for="exsel-${ri}">Example</label>
-      <select id="exsel-${ri}">${cases.map((f) => `<option value="${esc(f.id)}">${esc(f.short)} · ${esc(f.title)}${isLive(f.id, r.role) ? "" : " (engine build)"}</option>`).join("")}</select>
+      <select id="exsel-${ri}">${papers.length ? papers.map(([c, fs]) => `<optgroup label="${esc(c.title)}">${options(fs)}</optgroup>`).join("") : options(cases)}</select>
       ${cu ? "" : `<button class="btn plain" type="button" id="exopen-${ri}">Open the figure</button>`}</div>
     ${r.empty ? `<p class="placeholder" id="exph-${ri}">Placeholder: this palette is empty, so the example shows the engine's colours for it.</p>` : ""}
     <div class="exfig${r.empty ? " placeholder" : ""}" id="exfig-${ri}" role="img" aria-label="Example figure drawn with this palette${r.empty ? " (engine colours as placeholders)" : ""}"><p class="hint">Loading…</p></div>
-    <p class="hint" id="exhint-${ri}">${use(cases.length)}.${rest}</p></div>`;
+    <p class="hint" id="exhint-${ri}">${n} figure${n === 1 ? "" : "s"} on this page use${n === 1 ? "s" : ""} this palette.</p></div>`;
 }
 function loadExample(fid) {
   window.TG_EX = window.TG_EX || {};
@@ -1666,10 +1672,14 @@ async function drawExample(it, ri) {
   if (want && [...s.options].some((o) => o.value === want)) s.value = want;
   const fid = s.value, f = items[figureItem(fid)].f, open = $("exopen-" + ri);
   if (open) open.textContent = `Open ${f.short} with ${it.p.name}`;
+  const ph = $("exph-" + ri);
+  if (ph) ph.hidden = !isLive(fid, r.role);        // an empty palette's placeholder colours: only where redrawn
   if (!isLive(fid, r.role)) {                      // the engine's build of the figure with this proposal
-    const v = f.versions.find((x) => x.id === (it.p.version || f.newest));
+    const cu = !!it.p.custom, v = f.versions.find((x) => x.id === (it.p.version || f.newest) && (!cu || x.palette === CUSTOM));
+    const note = cu ? "The engine's last build, in Custom as it was then: this figure is not redrawn here, so palettes or colours changed since do not show in it."
+      : `The engine's own build with ${esc(it.p.name)}: this figure is not redrawn here, so proposed colours do not show in it.`;
     box.innerHTML = v ? `<img src="${esc(v.url)}" alt="${esc(f.short)} drawn by the engine with ${esc(it.p.name)}">
-      <p class="hint">The engine's own build with ${esc(it.p.name)}: this figure is not redrawn here, so proposed colours do not show in it.</p>`
+      <p class="hint">${note}</p>`
       : `<p class="hint">No build of ${esc(f.short)} with ${esc(it.p.name)} on this page.</p>`;
     return;
   }

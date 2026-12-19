@@ -51,8 +51,8 @@ def build(spec: registry.Spec, out_root: Path | None = None, cache: dict | None 
     if signature.bold():  # the top rule, the top gap above the highest ink
         signature.masthead(fig)
     prof = style._profile(spec.style)
-    fig._lienzo_switches = ({k: style.switch(k, spec.style) for k in getattr(prof, "SWITCHES", {})}   # the profile's
-                        if spec.style != "house" else None)
+    switches = getattr(prof, "SWITCHES", {}) if prof is not None else style.HOUSE_SWITCHES
+    fig._lienzo_switches = {k: style.switch(k, spec.style) for k in switches} or None
     # The required checks (type size at print size, colour vision, contrast of the keys): a failure stops the
     # figure unless the pack lists it for this figure (`check_exceptions`); warnings never do.
     box = getattr(prof, "PRINT", None) or checks.PRINT_DEFAULT

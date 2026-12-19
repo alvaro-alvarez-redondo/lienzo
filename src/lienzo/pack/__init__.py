@@ -12,7 +12,7 @@ core and projects reach the pack in force without naming it. Its `pack.yaml` say
     proposals: proposals         # module with the pack's colour proposals: PROPOSALS, report, TUNED, INTERPOLATED
     adapted: adapted             # module with the pack's own palettes: ENGINE, ADAPTED, OPTIONS, subject, name
     custom: custom               # module with CUSTOM, ROLES and build(choice): its Custom; absent: no Custom
-    house_switches: {signature: bold}   # switch defaults of the house profile
+    house_switches: {signature: bold}   # switch defaults of the house profile; `palette` sets the base profile's palette
 
 Each module is optional: `optional("proposals")` is None for a pack without one. `lienzo pack new <name>`
 writes a blank pack: `pack.yaml`, an empty `rules.md` and a Custom with no palette chosen for any role (greyscale),

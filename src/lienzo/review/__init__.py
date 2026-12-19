@@ -12,11 +12,12 @@ number, labelled «Figure N (relegated)». Proposals, candidates and promoted fi
 number stay in the engine, buildable, off the page; their saved comments stay in `comments/`.
 A revision is a change of the figure's image (decoded pixels); the old engine tags with the same image are its
 `aliases`, so a comment that names one resolves on the page. Outside images and the comparison images are never
-merged.
+merged. An engine image built with a palette (the `palette` switch) names it (`palette`).
 """
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import date
 from pathlib import Path
@@ -46,6 +47,12 @@ def column_version(label: str, work: str) -> tuple[str, str] | None:
     return projects.hook(work, "column_version", lambda lab: None)(label)
 
 
+def _palette(switches) -> dict:
+    """{"palette": name} of a build's recorded switches, or {} where they name none."""
+    name = switches.get("palette") if isinstance(switches, dict) else None
+    return {"palette": name} if name else {}
+
+
 def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | None = None,
              store: Path | None = None) -> dict:
     """{"figures": [{id, title, label, pub_caption, versions: [{id, label[, title], path[, aliases]}]}]}; only
@@ -70,12 +77,16 @@ def manifest(work: str | None = None, out_root: Path | None = None, reg: dict | 
             img = revisions.image(s.id, r, store)
             if img.exists():
                 versions.append({"id": r["rev"], "label": revisions.label(r), "title": revisions.hover(r),
-                                 "path": str(img), **({"aliases": list(r["aliases"])} if r.get("aliases") else {})})
+                                 "path": str(img), **_palette(r.get("switches")),
+                                 **({"aliases": list(r["aliases"])} if r.get("aliases") else {})})
         engine = [v["id"] for v in versions if v["id"].startswith("r")]
         cur = export.destination(s, given) / f"{s.id}.png"   # the spec's own folder (its `output:`), as `record`
         if cur.exists() and (not revs or revisions.signature(cur) != revs[-1]["image"]):
+            side = cur.with_suffix(".json")
+            built = json.loads(side.read_text(encoding="utf-8")) if side.exists() else {}
             versions.append({"id": "current", "label": "Current build (not recorded)",
-                             "title": "built after the latest revision; `lienzo record` makes it one", "path": str(cur)})
+                             "title": "built after the latest revision; `lienzo record` makes it one", "path": str(cur),
+                             **_palette(built.get("switches"))})
             engine.append("current")
         for c in sorted((out_root / work).glob(f"compare-{s.id}-*.png")):
             versions.append({"id": "compare-" + c.stem.split("-", 2)[2], "label": "Comparison: "

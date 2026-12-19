@@ -147,8 +147,10 @@ def apply(profile: str = "house") -> None:
     prof = _profile(profile)
     if prof is not None:
         mpl.rcParams.update(prof.RC)
-    if hasattr(prof, "use_palette"):  # a colour proposal for this build, or the engine's colours
-        prof.use_palette(switch("palette", profile))
+    # the palette in force: the profile's own, or, for a house figure, the base profile's (`house_switches: {palette}`)
+    owner = prof if prof is not None else pack.base_profile() if pack.has_base() else None
+    if hasattr(owner, "use_palette") and (palette := switch("palette", profile)):
+        owner.use_palette(palette)
     if switch("signature", profile) == "bold":
         mpl.rcParams.update(BOLD_RC)
     global panel_format, _current
