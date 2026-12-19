@@ -56,6 +56,17 @@ code, .hex { font-family: var(--mono); font-size: .92em; }
 .secondary, .eyebrow, .hint { color: var(--label-2); }
 .eyebrow { font-size: 12px; }
 .hint { font-size: 13px; }
+/* 0.1.12: a tap acts at once (no double-tap zoom delay); a keyboard user can skip the sidebar's rows; inputs of 16 px on
+   a touch screen (smaller ones make iOS zoom the page on focus); a hint for the mouse and one for touch */
+button, a, select, summary, label, input, textarea { touch-action: manipulation; }
+.skip { position: absolute; left: 8px; top: -60px; z-index: 20; padding: 8px 14px; border-radius: 9px;
+        background: var(--accent-fill); color: var(--on-accent); font-weight: 600; text-decoration: none; }
+.skip:focus { top: 4px; }
+.coarse { display: none; }
+@media (pointer: coarse) {
+  .fine { display: none; }
+  .coarse { display: inline; }
+}
 
 /* ---------- controls: 44 px hit targets, one prominent action per area ---------- */
 .btn { font: inherit; font-weight: 500; min-height: 44px; min-width: 44px; padding: 0 14px; display: inline-flex;
@@ -77,6 +88,9 @@ select { min-height: 44px; padding: 0 10px; max-width: 100%; }
 input[type="text"] { min-height: 44px; padding: 0 12px; width: 100%; }
 textarea { width: 100%; min-height: 88px; max-height: 18em; padding: 9px 11px; resize: vertical; line-height: 1.45; }
 textarea.short { min-height: 60px; }
+@media (pointer: coarse) {   /* after the rule above, which sets `font: inherit` */
+  select, input[type="text"], textarea { font-size: 16px; }
+}
 .check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent-fill); }
 .field > label, .label { display: block; font-weight: 600; margin-bottom: 6px; }
@@ -104,6 +118,7 @@ details.card[open] > summary { margin-bottom: 4px; }
 .bar .ttl { min-width: 0; display: flex; align-items: baseline; gap: 8px; line-height: 1.2; }
 .bar .trail { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .bar .states { min-width: 0; max-width: 40vw; }
+.bar .status { display: block; }   /* an inline span does not take the ellipsis */
 .bar .btn { min-height: 30px; height: 30px; min-width: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
 .bar .btn.icon { width: 32px; padding: 0; }   /* a 40 px bar; 30-32 px controls (above WCAG's 24 px minimum) */
 
@@ -122,7 +137,7 @@ body { overflow: hidden; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
 /* the combined page: a section per review category, its title above its figures, and a filter (0.1.9): one toggle per
    category, any number on; only the figures of the categories on are listed (none on: no figure) */
-.sidebar .ch { margin: 8px 14px 4px; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--label-2);
+.sidebar .ch { margin: 8px 14px 4px; font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--label-2);
                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cats { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 6px 2px; }
 .cats button { font: inherit; font-size: 12px; font-weight: 600; min-height: 28px; max-width: 100%; padding: 0 9px;
@@ -131,6 +146,9 @@ body { overflow: hidden; }
 .cats button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .sidebar .none { margin: 8px 14px; font-size: 12px; color: var(--label-2); }
 .app.rail .sidebar .ch, .app.rail .sidebar .cats, .app.rail .sidebar .none { display: none; }
+/* 0.1.12: in the rail a category after the first is a line, like the one above the figures, so the second «F1» does
+   not read as a repeat of the first */
+.app.rail .sidebar ul + .ch { display: block; height: 0; margin: 6px 10px; overflow: hidden; border-top: 1px solid var(--separator); }
 /* the colour proposals: one header row that folds them (its icon the preferred palette), a star on each to prefer it */
 button.row { width: calc(100% - 12px); border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .ghead .t { font-weight: 600; }
@@ -142,6 +160,7 @@ button.row { width: calc(100% - 12px); border: 0; background: transparent; font:
                   opacity: 0; }
 .sidebar li:hover .pstar, .sidebar .pstar:focus-visible, .sidebar .pstar[aria-pressed="true"] { opacity: 1; }
 .sidebar .pstar[aria-pressed="true"] { color: var(--preferred); }
+@media (hover: none) { .sidebar .pstar { opacity: 1; } }   /* 0.1.12: no hover on a touch screen: the star is shown */
 .row[aria-current="page"] + .pstar { color: var(--on-accent); }
 .row.palrow { padding-right: 32px; }
 .app.rail .pstar { display: none; }
@@ -219,7 +238,7 @@ details.capcard[open] > summary { margin-bottom: 8px; }
 .vcard:hover { border-color: var(--separator-strong); }
 .vcard img { display: block; width: 100%; height: 78px; object-fit: contain; background: #FFFFFF; border-radius: 6px; }
 .vcard .vl { display: block; font-size: 12px; color: var(--label-2); margin-top: 5px; line-height: 1.3; }
-.vcard .tag { display: inline-block; font-size: 11px; font-weight: 600; margin-top: 4px; padding: 1px 7px; border-radius: 999px;
+.vcard .tag { display: inline-block; font-size: 12px; font-weight: 600; margin-top: 4px; padding: 1px 7px; border-radius: 999px;
               background: var(--accent-soft); color: var(--accent); }
 .vcard.shown { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); }
 .vcard.compared { border-color: var(--label-2); box-shadow: 0 0 0 2px var(--label-2); }
@@ -260,7 +279,7 @@ kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px 
 .lede { font-size: 15px; margin-top: 4px; }
 .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .prow .spacer { flex: 1; }
-.about { font-size: 13px; color: var(--label-2); margin-top: 10px; max-width: 70em; }
+.about { font-size: 13px; color: var(--label-2); margin-top: 10px; max-width: 75ch; }   /* lines of 75 characters at most */
 .sh { font-size: 17px; font-weight: 700; margin: 22px 0 10px; }
 .palhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .palhead h4 { font-size: 15px; font-weight: 700; }
@@ -271,7 +290,7 @@ kbd { font: 12px var(--font); padding: 1px 6px; border-radius: 5px; border: 1px 
         color: var(--label-2); font: inherit; cursor: pointer; }
 .well:hover { border-color: var(--separator-strong); }
 .well .chip { width: 40px; height: 32px; border-radius: 7px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
-.well .pos { font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.well .pos { font-size: 12px; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .well[aria-pressed="true"] { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); color: var(--accent); }
 .well .dot { position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%;
              background: var(--accent-fill); border: 2px solid var(--content); }
@@ -326,7 +345,7 @@ p.placeholder { font-size: 12px; font-weight: 600; color: var(--orange, #C26A00)
 .checklist .st { display: inline-block; min-width: 4.2em; font-weight: 600; }
 .checklist .fail { color: var(--red); }
 .checklist .info { color: var(--label-2); }
-.sources { font-size: 12px; color: var(--label-2); margin-top: 18px; max-width: 80em; overflow-wrap: anywhere; }
+.sources { font-size: 12px; color: var(--label-2); margin-top: 18px; max-width: 90ch; overflow-wrap: anywhere; }
 
 /* ---------- dialogs ---------- */
 dialog { border: 0; border-radius: 14px; padding: 22px; width: min(440px, 92vw); background: var(--content); color: var(--label);
@@ -340,11 +359,14 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
 @media (max-width: 1100px) {
   .work, .work.noinsp { grid-template-columns: minmax(0, 1fr); }
   .grip { display: none; }
-  /* one column: the figure's cards above the figure, the comments below it */
-  .inspector { display: contents; }
-  .ins-meta { order: -1; }
+  /* one column (0.1.12): the title card above the figure, then the figure, then the caption and preferred-version
+     cards in their order, then the comments; the three cards above the figure had pushed it half off the first screen */
+  .inspector, .ins-meta { display: contents; }
+  .ins-meta > .tcard { order: -1; margin-bottom: 10px; }
   .maincol { order: 0; }
-  .ins-notes { order: 1; margin-top: 14px; }
+  .ins-meta > .capcard, .ins-meta > .pcard { order: 1; }
+  .ins-meta > .capcard { margin-top: 14px; }
+  .ins-notes { order: 2; }
 }
 @media (max-width: 1100px) { .pbody { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) {
@@ -355,16 +377,28 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
   .stage { height: auto; min-height: 0; aspect-ratio: 4 / 3; }   /* until sizeStages sets the image's own ratio */
   .bar { height: auto; flex-wrap: wrap; padding: 6px 10px; row-gap: 4px; }
   .bar .lead { flex-basis: 100%; }
-  .bar .trail { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; }
-  .bar .states { max-width: none; flex: 1 1 100%; align-items: flex-start; }
+  /* 0.1.12: the status shares the second row with the name and Save (it had a row of its own: a 103 px bar) */
+  .bar .trail { flex: 1 1 auto; justify-content: flex-end; }
+  .bar .states { max-width: none; flex: 1 1 0; }
   .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--separator); }
   .content { padding: 14px 12px 32px; }
   .view.two { grid-template-columns: minmax(0, 1fr); }
+  /* the figure before its versions, so it is on the first screen */
+  .maincol { display: flex; flex-direction: column; }
+  .maincol > .versions, .maincol > .hint { order: 1; }
+  .maincol > .versions { margin-top: 10px; }
+  /* the narrowed sidebar on a phone (0.1.12): its rows side by side across the width, not one 40 px column down
+     a 375 px screen */
+  .app.rail .sidenav { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 4px 4px 8px; }
+  .app.rail .sidenav ul { display: contents; }
+  .app.rail .sidenav .gh, .app.rail .sidebar ul + .ch { flex: 0 0 calc(100% - 20px); }
+  .app.rail .row { margin: 1px 2px; }
 }
 </style>
 </head>
 <body>
+<a class="skip" id="skip" href="#content">Skip to the figure</a>
 <header class="bar">
   <div class="lead">
     <button class="btn plain icon" id="tSidebar" type="button" aria-label="Narrow or widen the sidebar" title="Narrow or widen the sidebar">
@@ -383,7 +417,7 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
 </header>
 <div class="app" id="app">
   <nav class="sidebar" aria-label="Figures and colour proposals"><div class="sidenav" id="index"></div></nav>
-  <main class="content" id="content"><p class="empty">Loading…</p></main>
+  <main class="content" id="content" tabindex="-1"><p class="empty">Loading…</p></main>
 </div>
 
 <dialog id="dlgName"><form method="dialog" id="nameForm">
@@ -391,12 +425,12 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
   <p>It names your comments file, <code>feedback-&lt;round&gt;-&lt;name&gt;-&lt;time&gt;.json</code>, and is asked only once.</p>
   <label class="label" for="nameIn">Name</label>
   <input type="text" id="nameIn" autocomplete="name" required>
-  <div class="dlg-actions"><button class="btn" value="cancel" id="nameCancel" formnovalidate>Cancel</button>
+  <div class="dlg-actions"><button class="btn" type="button" value="cancel" id="nameCancel">Cancel</button>
     <button class="btn prominent" value="ok" id="nameOk">Continue</button></div>
 </form></dialog>
 <dialog id="dlgAsk"><form method="dialog">
   <h2 id="askTitle"></h2><p id="askText"></p>
-  <div class="dlg-actions"><button class="btn" value="cancel">Cancel</button><button class="btn prominent" value="ok" id="askOk"></button></div>
+  <div class="dlg-actions"><button class="btn" type="button" value="cancel" id="askCancel">Cancel</button><button class="btn prominent" value="ok" id="askOk"></button></div>
 </form></dialog>
 
 <script id="tg-data" type="application/json">null</script>
@@ -723,6 +757,7 @@ const store = {
 let M = null, FB = null, items = [], cur = 0, timer = null;
 let sel = {}, cmp = {}, marking = false, Z = { z: 1, px: 0, py: 0 };
 let memName = "";
+let stripShown = null;                             // figure::version the strip last brought into view
 let stripOpen = store.get("tg-review-strip") !== "0", inspOpen = store.get("tg-review-side") !== "0";
 const picked = {};                                 // proposal key -> palette role -> selected colour position
 const LSKEY = () => `tg-review-${M.work}-${M.round}`;
@@ -771,6 +806,7 @@ $("tName").onclick = async () => {
   if (await askName(true)) { FB.reviewer = reviewer(); paintBar(); touched(null); }
 };
 $("tSave").onclick = () => saveRound();
+$("skip").onclick = (ev) => { ev.preventDefault(); $("content").focus(); };   // the address keeps the item shown
 $("tInsp").onclick = () => toggleInspector();
 function paintInsp() {               // the bar's comments button: shown with a figure only
   const t = $("tInsp"), l = inspOpen ? "Hide the comments (C)" : "Show the comments (C)";
@@ -783,6 +819,8 @@ function ask(title, text, ok) {
   return new Promise((res) => {
     const d = $("dlgAsk");
     $("askTitle").textContent = title; $("askText").textContent = text; $("askOk").textContent = ok;
+    /* 0.1.12: the Cancel buttons are plain buttons; as the form's first submit button, Cancel took the Enter key */
+    $("askCancel").onclick = () => d.close("cancel");
     d.returnValue = ""; d.onclose = () => res(d.returnValue === "ok"); d.showModal(); $("askOk").focus();
   });
 }
@@ -790,7 +828,7 @@ function askName(change) {           // at start (no name yet) or from the toolb
   return new Promise((res) => {
     if (!change && reviewer()) return res(false);
     const d = $("dlgName"), inp = $("nameIn");
-    inp.value = reviewer(); $("nameCancel").hidden = !change;
+    inp.value = reviewer(); $("nameCancel").hidden = !change; $("nameCancel").onclick = () => d.close("cancel");
     d.oncancel = (ev) => { if (!reviewer()) ev.preventDefault(); };
     d.onclose = () => {
       const v = inp.value.trim();
@@ -1082,6 +1120,9 @@ function renderFigure(f, keep) {
   if (!vs.length) { box.innerHTML = `<p class="empty">No built versions of ${esc(f.id)}.</p>`; return; }
   if (!(f.id in sel)) sel[f.id] = TG.startIndex(FB, f, palVersion());   // preferred version, palette, newest
   if (!keep) Z = { z: 1, px: 0, py: 0 };
+  const strip0 = keep && $("versions") && !$("versions").hidden ? $("versions").scrollLeft : null;   // the strip's place, kept on a re-render
+  const shownNow = f.id + "::" + sel[f.id], follow = strip0 == null || shownNow !== stripShown;   // a new figure, version or strip
+  stripShown = shownNow;
   const a = vs[sel[f.id]], b = cmp[f.id] != null ? vs[cmp[f.id]] : null;
   const ef = TG.effective(FB, f), all = TG.ensure(FB, f.id, "all"), nf = M.figures.indexOf(f);
   /* comments on single versions, written on earlier pages (the page no longer asks for them), kept and listed */
@@ -1096,7 +1137,7 @@ function renderFigure(f, keep) {
         title="${esc(v.title || v.label)}">${isPref ? `<span class="star ${ef.source}" role="img" aria-label="Preferred version${ef.source === "default" ? " (default: newest)" : ""}" title="Preferred version${ef.source === "default" ? " (default: newest)" : ""}">${ICON.star(16)}</span>` : ""}
         <img src="${esc(v.url)}" alt="" loading="lazy"><span class="vl">${esc(v.label)}</span>${shown ? `<span class="tag">Shown</span>` : compared ? `<span class="tag">Compared</span>` : ""}</button>`;
     }).join("")}</div>
-    ${stripOpen ? `<p class="hint">Click a version to show it · Shift+click to compare it side by side (again, or Esc, to stop)</p>` : ""}
+    ${stripOpen ? `<p class="hint"><span class="fine">Click a version to show it · Shift+click to compare it side by side (again, or Esc, to stop)</span><span class="coarse">Tap a version to show it</span></p>` : ""}
     <div class="view${b ? " two" : ""}" style="margin-top:10px">${b ? pane(b) : ""}${pane(a)}
       <div class="zoombar" role="group" aria-label="Zoom">
         <button class="btn icon" id="zOut" type="button" aria-label="Zoom out" title="Zoom out (−)">${ICON.minus}</button>
@@ -1140,6 +1181,7 @@ function renderFigure(f, keep) {
       show(cur, true);
     };
   });
+  setupStrip(strip0, follow);
   $("zIn").onclick = () => zoomBy(1.25); $("zOut").onclick = () => zoomBy(0.8); $("zFit").onclick = fit;
   $("bMark").onclick = toggleMark;
   $("capCard").ontoggle = (ev) => { capOpen[f.id] = ev.target.open; };
@@ -1165,6 +1207,27 @@ function bindText(tid, did, fid, vid) {
   if (d) d.checked = !!e && e.status === "done";
   t.oninput = () => { const x = TG.ensure(FB, fid, vid); x.comment = t.value; touched(x); };
   if (d) d.onchange = () => { const x = TG.ensure(FB, fid, vid); x.status = d.checked ? "done" : "open"; touched(x); };
+}
+/* The version strip (0.1.12): it draws no scroll bar, so a mouse wheel's vertical turn scrolls it sideways (until its
+   end, then the page as before); a re-render keeps its place (it had gone back to the first card at every click), and
+   the version shown is scrolled into view (the newest, shown first, sat off to the right) when a figure opens or
+   another version is shown, never on other re-renders (compare, marking, a region), which keep the reviewer's place. */
+function setupStrip(left, follow) {
+  const s = $("versions");
+  if (!s || s.hidden) return;
+  if (left != null) s.scrollLeft = left;
+  const c = follow ? s.querySelector(".vcard.shown") : null;
+  if (c) {
+    const sr = s.getBoundingClientRect(), cr = c.getBoundingClientRect();
+    if (cr.left < sr.left) s.scrollLeft -= sr.left - cr.left + 8;
+    else if (cr.right > sr.right) s.scrollLeft += cr.right - sr.right + 8;
+  }
+  s.addEventListener("wheel", (ev) => {
+    if (ev.ctrlKey || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    const end = ev.deltaY > 0 ? s.scrollLeft + s.clientWidth >= s.scrollWidth - 1 : s.scrollLeft <= 0;
+    if (end) return;
+    ev.preventDefault(); s.scrollLeft += ev.deltaY;
+  }, { passive: false });
 }
 function toggleMark() { marking = !marking; show(cur, true); }
 function toggleStrip() { stripOpen = !stripOpen; store.set("tg-review-strip", stripOpen ? "1" : "0"); show(cur, true); }
@@ -1204,7 +1267,10 @@ function renderRegions(f) {
     box.appendChild(d);
     const t = d.querySelector("textarea"); t.value = r.comment;
     t.oninput = () => { r.comment = t.value; r.timestamp = TG.now(); touched(all); };
-    d.querySelector("button").onclick = () => { all.regions = all.regions.filter((x) => x !== r); touched(all); show(cur, true); };
+    d.querySelector("button").onclick = async () => {   // 0.1.12: a region with a comment is deleted only when confirmed
+      if (r.comment.trim() && !(await ask(`Delete region ${r.id}?`, "Its comment is deleted with it.", "Delete"))) return;
+      all.regions = all.regions.filter((x) => x !== r); touched(all); show(cur, true);
+    };
   }
 }
 function drawRegions() {
@@ -1349,7 +1415,7 @@ function renderProposal(it) {
       <div class="prow">${cu && !p.checks.length ? "" : `<span class="badge ${bad ? "fail" : "pass"}">${bad ? `${bad} of ${n} checks fail` : `All ${n} checks pass`}</span>`}
         <span class="spacer"></span>
         <button class="btn" type="button" id="pPref" aria-pressed="${PREF === key}" title="${PREF === key ? "Your preferred palette: shown first in every figure; click to unset it" : "Show this palette first in every figure, at once; kept in this browser and saved with the round"}">${ICON.star(14)} Preferred palette</button>
-        <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"}>Restore engine palettes</button>
+        <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"} title="Open the engine's own palettes; nothing is changed">Show engine palettes</button>
         <button class="btn tinted" type="button" id="pSave" title="${ART ? "Store this choice and its comments for Claude" : "Download this choice and its comments as a JSON file"}">Save choice</button></div>
       <p class="status" id="pState" role="status" aria-live="polite"></p>
       ${cu ? `<p class="about">${customText("about")}</p>`
