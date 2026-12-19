@@ -43,6 +43,10 @@
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+/* 0.1.10: no scroll bar is drawn anywhere (page, sidebar, main pane, panels, strips); every area still scrolls by
+   wheel, touch and keyboard */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font: 14px/1.45 var(--font); color: var(--label); background: var(--window); }
 h1, h2, h3, h4, p { margin: 0; }
@@ -159,11 +163,29 @@ button.row { width: calc(100% - 12px); border: 0; background: transparent; font:
 .mini { display: grid; grid-template-columns: repeat(4, 6px); width: 24px; height: 16px; border-radius: 4px; overflow: hidden;
         box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
 .mini i { display: block; }
+/* 0.1.10: the folded row's icon is a stack, two cards behind the palette's chip, so it reads as the group of
+   proposals and not as one palette; the preferred palette's chip has a ring in the preferred colour wherever it is
+   listed, its star always shown, and its page a «Preferred» tag by the name */
+.mini.stack { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15), 3px -3px 0 0 var(--label-3), 6px -6px 0 0 var(--separator-strong);
+              transform: translate(-3px, 3px); }
+.mini.prefpal { outline: 2px solid var(--preferred); outline-offset: 1px; }
+.preftag { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+           border: 1px solid var(--preferred); color: var(--preferred); font-size: 12px; font-weight: 600; vertical-align: 4px; }
 .app.rail { --sidebar-w: 53px; }   /* 52 px inside the 1 px border: the 40 px rows sit 6 px from each side */
+/* the rail never scrolls sideways (a classic 15 px scroll bar had left 37 px for the 40 px rows; none is drawn now) */
+.app.rail .sidebar { overflow-x: hidden; }
 .app.rail .row { grid-template-columns: 40px; width: 40px; margin: 1px auto; padding: 0; column-gap: 0; }
 .app.rail .row .lead { width: 40px; }
 .app.rail .row .t { display: none; }
-.app.rail .row .meta { position: absolute; top: 1px; right: 2px; font-size: 10px; }
+/* a figure's star in the rail: a 9 px mark in the row's top right corner, above the label's ink */
+.app.rail .row .meta { position: absolute; top: 0; right: 0; font-size: 10px; }
+.app.rail .row .meta .star svg { width: 9px; height: 9px; }
+/* the folded row in the rail (0.1.10): its chevron under the icon, never on it (it sat on the icon's top right),
+   8 px of blank between them */
+.app.rail .row.ghead { grid-template-rows: 26px 12px; row-gap: 8px; height: 50px; align-content: center; }
+.app.rail .row.ghead .lead { height: 26px; }
+.app.rail .row.ghead .meta { position: static; justify-self: center; }
+.app.rail .row.ghead .chev svg { width: 12px; height: 12px; }
 .content { min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 40px; }
 .empty { color: var(--label-2); padding: 24px 0; }
 
@@ -961,12 +983,12 @@ function renderIndex() {
     const n = pals.reduce((m, [it]) => m + TG.proposalCount(FB, it.key), 0);
     html += `<button type="button" class="row ghead" id="palToggle" aria-expanded="${palOpen}" aria-controls="palList"
       title="Colour proposals (${pals.length}): ${palOpen ? "fold" : "unfold"} them · the icon shows ${lead ? esc(lead.p.name) : ""}, ${PREF ? "your preferred palette" : "the default palette"}${counted(n)}">
-      <span class="lead"><span class="mini" aria-hidden="true">${lead ? miniOf(lead.p) : ""}</span></span><span class="t">Palettes</span>
+      <span class="lead"><span class="mini stack" aria-hidden="true">${lead ? miniOf(lead.p) : ""}</span></span><span class="t">Palettes</span>
       <span class="meta">${ICON.chev}</span></button><ul id="palList"${palOpen ? "" : " hidden"}>`;
     for (const [it, k] of pals) {          // no count badge; the count is in the tooltip
       const on = k === cur ? ' aria-current="page"' : "", pref = it.key === PREF, name = esc(it.p.name);
       html += `<li><a class="row palrow" href="#proposal-${esc(it.key)}" data-k="${k}"${on} title="${name}: ${esc(it.p.character)}${pref ? " · your preferred palette" : ""}${counted(TG.proposalCount(FB, it.key))}">
-        <span class="lead"><span class="mini" aria-hidden="true">${miniOf(it.p)}</span></span><span class="t">${name}</span></a>
+        <span class="lead"><span class="mini${pref ? " prefpal" : ""}" aria-hidden="true">${miniOf(it.p)}</span></span><span class="t">${name}</span></a>
         <button type="button" class="pstar" data-key="${esc(it.key)}" aria-pressed="${pref}" aria-label="${pref ? `${name} is your preferred palette; unset it` : `Make ${name} your preferred palette`}"
           title="${pref ? "Your preferred palette: click to unset it" : "Make it your preferred palette: shown first in every figure"}">${ICON.star(12)}</button></li>`;
     }
@@ -1322,7 +1344,7 @@ function renderProposal(it) {
   box.innerHTML = `<div class="phead">
       <p class="eyebrow">${cu ? esc(customText("eyebrow"))
         : `Colour proposal ${M.proposals.indexOf(p) + 1} of ${M.proposals.length} · internal evaluation: the engine's figures stay as they are until a proposal is chosen`}</p>
-      <h2 class="title">${esc(p.name)}</h2>
+      <h2 class="title">${esc(p.name)}${PREF === key ? `<span class="preftag">${ICON.star(12)} Preferred</span>` : ""}</h2>
       <p class="lede">${esc(p.character)}</p>
       <div class="prow">${cu && !p.checks.length ? "" : `<span class="badge ${bad ? "fail" : "pass"}">${bad ? `${bad} of ${n} checks fail` : `All ${n} checks pass`}</span>`}
         <span class="spacer"></span>

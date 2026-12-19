@@ -22,13 +22,17 @@ folder with that file from the current one upwards.
 ## How to work
 - **Apply.** Draw with the active pack's profiles and palettes and follow its `rules.md`. Where the pack says
   nothing, use the core's house style; do not bring in a taste of your own or of another user.
+- **Pack settings.** A pack's base profile may set `LETTER_CHIP`: `"square"` (the default, when it is not set) or
+  `"circle"`, the shape of the panel-letter chips (0.1.11); any other value stops the build.
 - **Check.** Every build runs the core's checks. Required for every pack: colour vision of the legend keys
   (colour-vision-deficiency and normal-vision separations, greyscale neighbours), contrast of the keys against the
   surface, minimum type size at print size, data integrity (pins, sums). Warnings only: lightness band and chroma
   floor. A failed required check stops the figure; fix the cause, never the check. Only the owner may excuse one, per
   figure, in the pack's `check_exceptions`: one variant and its recorded detail (the worst pair, the keys below
-  3:1, the smallest size and the first small texts); a change that alters that detail stops the figure, one that
-  leaves it as it was does not.
+  3:1, the smallest size and the first small texts). The exception covers the figure's worst value for that check
+  while it is no worse than the recorded one (0.1.11), whichever pair or key gives it; a worse value stops the
+  figure. A better one builds and prints «exception can be tightened»; tightening the record is a separate step,
+  never automatic.
 - **Caption numbers.** A number a caption states comes from the figure: `lienzo.caption_numbers(fig, {key: text})`
   fills the caption's `{{key}}` and the sidecar's `numbers`. Never type such a number into the caption.
 - **Review categories.** The review page groups figures by the workspace's `review.categories` (each project its

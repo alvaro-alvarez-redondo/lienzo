@@ -330,7 +330,7 @@ def test_a_build_stops_on_a_required_check_and_a_pack_may_list_an_exception(tmp_
     assert (tmp_path / "o" / "bad" / "bad-fine.png").exists() and not (tmp_path / "o" / "bad" / "bad-reds.png").exists()
     side = json.loads((tmp_path / "o" / "bad" / "bad-fine.json").read_text(encoding="utf-8"))
     assert {c["check"] for c in side["checks"]} >= {"minimum type size", "contrast vs surface"}
-    # an exception excuses only the exact failure, for the variant it names (0.1.3)
+    # an exception excuses the recorded failure or a better one, for the variant it names (0.1.3; 0.1.11)
     fails = {c["check"]: c["detail"] for c in _failures(run, tmp_path, "bad-reds")}
     entries = "".join(f"    - {{check: {json.dumps(k)}, value: {{default: {json.dumps(v)}}}, why: test}}\n"
                       for k, v in fails.items())
@@ -342,7 +342,7 @@ def test_a_build_stops_on_a_required_check_and_a_pack_may_list_an_exception(tmp_
     other = entries.replace("value: {default:", "value: {palette=x:")
     run3 = _bad_workspace(tmp_path / "y", "check_exceptions:\n  bad-reds:\n" + other)
     assert run3("build", "bad-reds", "--work", "bad", "--out", str(tmp_path / "o3")).returncode == 1
-    changed = entries.replace('dE ', 'dE 9')
+    changed = entries.replace('dE ', 'dE 9')                        # a recorded dE 9x: the one found now is worse
     run4 = _bad_workspace(tmp_path / "z", "check_exceptions:\n  bad-reds:\n" + changed)
     r = run4("build", "bad-reds", "--work", "bad", "--out", str(tmp_path / "o4"))
     assert r.returncode == 1 and "not excused" in r.stderr
@@ -553,3 +553,77 @@ def test_the_review_pages_are_named_review_and_an_older_name_is_neither_read_nor
     for old in ("figure_review.html", "demo-figure_review.html"):
         assert (dest / old).read_text(encoding="utf-8") == "an older page"   # left as it was: not the page, not pruned
     assert static.COMBINED_NAME == "review.html" and static.HTML_NAME == "{work}-review.html"
+
+
+@pytest.mark.parametrize("shape,box", [(None, "Square"), ("square", "Square"), ("circle", "Circle")])
+def test_the_panel_letter_chip_is_square_unless_the_profile_asks_for_a_circle(monkeypatch, shape, box):
+    """0.1.11: a pack's base profile may set LETTER_CHIP = "circle"; without it the chip stays square."""
+    import types
+    import matplotlib.pyplot as plt
+    from lienzo.kinds import signature
+    prof = types.SimpleNamespace(DATA_INK="#222222", **({"LETTER_CHIP": shape} if shape else {}))
+    monkeypatch.setattr(signature.pack, "base_profile", lambda: prof)
+    fig, ax = plt.subplots()
+    t = signature.chip(ax, "A", 9, 4)
+    assert type(t.get_bbox_patch().get_boxstyle()).__name__ == box
+    plt.close(fig)
+
+
+def test_an_unknown_chip_shape_is_an_error(monkeypatch):
+    import types
+    import matplotlib.pyplot as plt
+    from lienzo.kinds import signature
+    monkeypatch.setattr(signature.pack, "base_profile", lambda: types.SimpleNamespace(DATA_INK="#222222", LETTER_CHIP="star"))
+    fig, ax = plt.subplots()
+    with pytest.raises(ValueError, match="LETTER_CHIP 'star'"):
+        signature.chip(ax, "A", 9, 4)
+    plt.close(fig)
+
+
+# --- 0.1.11: an exception covers a value no worse than the recorded one -------------------------------------------
+
+_REC = {"demo-x": [
+    {"check": "normal vision (all)", "value": {"default": "worst #111111-#222222 dE 9.0"}, "why": "t"},
+    {"check": "contrast vs surface", "value": {"default": "keys below 3.0:1 with no outline: [('#eeeeee', 1.2), ('#cccccc', 1.6)]"}, "why": "t"},
+    {"check": "greyscale neighbours", "value": {"default": "closest #111111-#222222 dL* 0.01"}, "why": "t"},
+    {"check": "CVD separation (all)", "value": {"default": "worst #111111-#222222 dE 2.9 (protan)"}, "why": "t"}]}
+
+
+@pytest.mark.parametrize("check,detail,ok,info", [
+    ("normal vision (all)", "worst #111111-#222222 dE 9.0", True, False),                  # equal: covered, silent
+    ("normal vision (all)", "worst #111111-#222222 dE 9.6", True, True),                   # better: covered, info
+    ("normal vision (all)", "worst #111111-#222222 dE 8.9", False, False),                 # worse: fails
+    ("normal vision (all)", "worst #333333-#444444 dE 12.0", True, True),                  # another pair, better
+    ("normal vision (all)", "worst #333333-#444444 dE 9.0", True, False),                  # a tie, another pair: silent
+    ("CVD separation (all)", "worst #555555-#666666 dE 4.0 (deutan)", True, True),
+    ("greyscale neighbours", "closest #777777-#888888 dL* 0.03", True, True),
+    ("contrast vs surface", "keys below 3.0:1 with no outline: [('#cccccc', 1.6), ('#dddddd', 1.3)]", True, True),
+    ("contrast vs surface", "keys below 3.0:1 with no outline: [('#f0f0f0', 1.1)]", False, False),
+    ("contrast vs surface", "unreadable", False, False),
+])
+def test_an_exception_covers_a_value_no_worse_than_the_recorded_one(monkeypatch, capsys, check, detail, ok, info):
+    monkeypatch.setitem(pack.META, "check_exceptions", _REC)
+    pack._TIGHTEN.clear()
+    assert pack.excused("demo-x", "default", check, detail) is ok
+    assert pack.excused("demo-x", "palette=x", check, detail) is False     # never another variant
+    err = capsys.readouterr().err
+    assert ("can be tightened" in err) is info
+    if info:
+        assert f"now {detail}" in err
+
+
+def test_a_hand_edited_record_never_stops_the_build(monkeypatch, capsys):
+    monkeypatch.setitem(pack.META, "check_exceptions", {"demo-x": [
+        {"check": "minimum type size", "value": {"default": 5.8}, "why": "t"},                      # not text
+        {"check": "normal vision (all)", "value": {"default": "worst #111111-#222222 dE 5.7."}, "why": "t"}]})
+    assert pack.worst_value("minimum type size", 5.8) is None
+    assert pack.worst_value("normal vision (all)", "worst #111111-#222222 dE 5.7.") is None
+    assert pack.excused("demo-x", "default", "minimum type size", "min 5.90 pt at print size (floor 6.0)") is False
+    assert pack.excused("demo-x", "default", "normal vision (all)", "worst #111111-#222222 dE 9.0") is False
+    assert pack.excused("demo-x", "default", "normal vision (all)", "worst #111111-#222222 dE 5.7.") is True   # exact
+
+
+def test_the_worst_value_of_each_required_check():
+    assert pack.worst_value("minimum type size", "min 5.80 pt at print size (floor 6.0); under it: [('a', 5.8)]") == 5.8
+    assert pack.worst_value("contrast vs surface", "keys below 3.0:1 with no outline: [('#aaaaaa', 2.3), ('#ffffff', 1.0)]") == 1.0
+    assert pack.worst_value("some other check", "dE 3") is None

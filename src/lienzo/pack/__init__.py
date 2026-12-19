@@ -23,6 +23,8 @@ function of the same name).
 
 from __future__ import annotations
 
+import re
+
 from importlib import import_module
 from pathlib import Path
 
@@ -88,8 +90,12 @@ def check_exceptions(figure_id: str) -> list[dict]:
 
 
 def excused(figure_id: str, variant: str, check: str, detail: str) -> bool:
-    """Whether the pack excuses this exact failure: the check is listed for the figure, the variant in its `value`,
-    and the detail found now is the one recorded. Any other failure (a new value, another variant) is not excused."""
+    """Whether the pack excuses this failure: the check is listed for the figure, the variant in its `value`, and the
+    figure's worst value for the check now is no worse than the recorded one, in the check's own direction (0.1.11;
+    until then only the exact recorded detail was excused). Which pair or key gives the worst value does not matter.
+    A better value is excused and says so once («can be tightened»); the record is never rewritten. A worse value,
+    another variant, or a detail whose value cannot be read (then only the exact detail) is not excused. A value
+    equal to the recorded one with another detail (other keys, another pair) is excused silently."""
     for e in check_exceptions(figure_id):
         if e.get("check") != check:
             continue
@@ -97,9 +103,53 @@ def excused(figure_id: str, variant: str, check: str, detail: str) -> bool:
         if not isinstance(value, dict):         # an entry in an older format ({check, value: text}) excuses nothing
             _warn_once(figure_id, check)
             continue
-        if value.get(variant) == detail:
+        recorded = value.get(variant)
+        if recorded is None:
+            continue
+        if recorded == detail:
+            return True
+        old, new = worst_value(check, recorded), worst_value(check, detail)
+        if old is not None and new is not None and new >= old:
+            if new > old:                       # a tie with another detail is excused silently
+                _tighten_once(figure_id, variant, check, recorded, detail)
             return True
     return False
+
+
+# The worst value a required check reports in its detail, each a floor (higher is better): the smallest contrast of
+# the keys listed, the smallest dE of a pair, the smallest greyscale difference, the smallest type size.
+_WORST = (("contrast vs surface", re.compile(r"\('#[0-9a-fA-F]{6}', ([\d.]+)\)"), min),
+          ("CVD separation", re.compile(r"\bdE ([\d.]+)"), min),
+          ("normal vision", re.compile(r"\bdE ([\d.]+)"), min),
+          ("greyscale neighbours", re.compile(r"\bdL\* ([\d.]+)"), min),
+          ("minimum type size", re.compile(r"^min ([\d.]+) pt"), min))
+
+
+def worst_value(check: str, detail: str) -> float | None:
+    """The worst value in a check's detail (higher is better for every required check), or None if unreadable (a
+    hand-edited record that is not text or holds a number such as «5.7.»: then only the exact detail is excused)."""
+    if not isinstance(detail, str):
+        return None
+    for name, pattern, pick in _WORST:
+        if check.startswith(name):
+            try:
+                found = [float(x) for x in pattern.findall(detail)]
+            except ValueError:
+                return None
+            return pick(found) if found else None
+    return None
+
+
+_TIGHTEN: set = set()
+
+
+def _tighten_once(figure_id: str, variant: str, check: str, recorded: str, detail: str) -> None:
+    key = (figure_id, variant, check, detail)
+    if key not in _TIGHTEN:
+        _TIGHTEN.add(key)
+        import sys
+        print(f"lienzo: info: {figure_id} ({variant}), «{check}»: exception can be tightened: recorded {recorded}, "
+              f"now {detail}", file=sys.stderr)
 
 
 _WARNED: set = set()

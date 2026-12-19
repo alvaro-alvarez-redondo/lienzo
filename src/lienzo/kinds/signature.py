@@ -252,13 +252,20 @@ def envelope(ax: plt.Axes, x, series: list) -> None:
 
 def chip(ax: plt.Axes, letter: str, size: float, offset_pt: float, ha: str = "right"):
     """The panel letter as a chip, white Heavy on a data-ink square, `offset_pt` left of the axes (right-aligned
-    to the title's start by default). Returns the annotation."""
+    to the title's start by default). Returns the annotation. 0.1.11: a pack's base profile may set
+    `LETTER_CHIP = "circle"` (else `"square"`, the default) for a round chip."""
     cs = pack.base_profile()  # the pack's base profile
+    shape = getattr(cs, "LETTER_CHIP", "square")
+    if shape not in CHIP_SHAPES:
+        raise ValueError(f"LETTER_CHIP {shape!r}: one of {sorted(CHIP_SHAPES)}")
     return ax.annotate(letter, xy=(0, 1), xycoords="axes fraction",
                        xytext=(-offset_pt, plt.rcParams["axes.titlepad"]), textcoords="offset points", ha=ha,
                        va="baseline", fontsize=size, color="white", family=family("heavy"),
-                       bbox=dict(boxstyle="square,pad=0.22", fc=cs.DATA_INK, ec="none"), annotation_clip=False,
+                       bbox=dict(boxstyle=CHIP_SHAPES[shape], fc=cs.DATA_INK, ec="none"), annotation_clip=False,
                        gid="tg-letter")
+
+
+CHIP_SHAPES = {"square": "square,pad=0.22", "circle": "circle,pad=0.18"}   # the circle: a ring of blank around the letter, as the square
 
 
 def retype(fig) -> None:

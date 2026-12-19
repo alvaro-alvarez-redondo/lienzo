@@ -267,7 +267,7 @@ def figure(fig, *, width_mm: float, max_height_mm: float, floor_pt: float, pad_i
 
 
 def failures(results: list[Check], excused=lambda check: False) -> list[Check]:
-    """The required checks that failed. A failure `excused(check)` accepts (the pack's exact exception) is marked
+    """The required checks that failed. A failure `excused(check)` accepts (the pack's exception: no worse than recorded) is marked
     `excused` instead and left out."""
     for c in results:
         if c.level == REQUIRED and c.state == "fail" and excused(c):
