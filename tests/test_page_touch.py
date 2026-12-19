@@ -16,6 +16,7 @@ needs_node = pytest.mark.skipif(NODE is None, reason="Node is not installed")
 
 STUBS = r"""
 let Z = { z: 1, px: 0, py: 0 }, marking = false;
+const requestAnimationFrame = (f) => f();
 const typing = () => false, drawRegions = () => {}, startRegion = () => "region";
 function el(extra) { return Object.assign({ style: {}, on: {}, classList: { toggle() {}, add() {}, remove() {} },
   addEventListener(t, f) { this.on[t] = f; }, setPointerCapture() {} }, extra); }
@@ -37,7 +38,7 @@ const t = (x, y) => ({ clientX: x, clientY: y });
 
 def _run(tmp_path, body):
     html = static.PAGE.read_text(encoding="utf-8")
-    code = html[html.index("function geometry(st)"):html.index("function startRegion(")]
+    code = html[html.index("const ZOOM_MAX"):html.index("function startRegion(")]
     (tmp_path / "s.js").write_text(STUBS + code + body, encoding="utf-8")
     run = subprocess.run([NODE, str(tmp_path / "s.js")], capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert run.returncode == 0, run.stderr

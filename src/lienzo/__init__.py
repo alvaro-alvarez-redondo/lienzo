@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-__version__ = "0.1.12"
+__version__ = "0.1.13"
 CORE = Path(__file__).resolve().parent
 
 

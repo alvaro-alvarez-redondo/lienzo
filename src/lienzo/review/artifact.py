@@ -8,9 +8,10 @@
 
 The page is `page.html` in a third mode, `mode: "artifact"`: the draft round lives in the artifact's db
 (`review/draft`) as well as in the browser, so it survives a reload and follows the reviewer to another device;
-«Save» (Enviar) stores the round as `sent/<file stem>`, the exact object the desktop page downloads
-(`TG.exported`), and «Save choice» stores `sent/palettes-…`. Nothing checks the db by itself: a session reads
-`sent` when the reviewer asks, files each document with `file_rounds`, then marks it with a `filed` field.
+«Send» stores the round as `sent/<file stem>`, the exact object the desktop page downloads (`TG.exported`). Palette
+choices (`palettes-…`), stored apart until 0.1.12, are still filed as before. Nothing checks the db by itself: a
+session reads `sent` when the reviewer asks, files each document with `file_rounds`, then marks it with a `filed`
+field.
 
 Content: for each main figure its two latest engine versions (`r…` or an unrecorded `current`) and its builds
 with each colour proposal; no outside image (a coauthor's) and no other comparison image. Images are WebP, longest side
@@ -48,7 +49,7 @@ def comments_folder(work: str) -> Path:
 
 SEARCH = ('<meta name="claude:search" content="A private figure review page for the phone: each figure of the article with '
           'its latest versions and colour proposals, comment boxes, a preferred version and colour comments. The draft '
-          'is kept between visits; Save sends the round.">')
+          'is kept between visits; Send stores the round.">')
 STEM = re.compile(r"^(feedback-\d{2}_\d{2}_\d{2}[a-z]-[a-z0-9_]+-\d{2}_\d{2}_\d{2}_\d{4}|palettes-\d{2}_\d{2}_\d{2}_\d{4}-[a-z0-9_]+)$")
 ROUND_KEYS = ("round", "work", "round_status", "reviewer", "entries", "proposal_comments")
 # The key order of the files the desktop page writes (comments/feedback-<round>-<name>-<yy_mm_dd_hhmm>.json): the db

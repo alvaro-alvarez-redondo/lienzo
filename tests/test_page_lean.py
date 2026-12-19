@@ -15,7 +15,8 @@ from lienzo.review import static
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="Node is not installed")
 REMOVED = ('id="bStrip"', 'id="vSingle"', 'id="vCompare"', 'id="dAll"', 'id="cVer"', 'id="bInsp"', 'id="catSel"',
-           "Show versions", "Hide versions", ">Single<", ">Compare<", "Resolved", "Comment on the version")
+           "Show versions", "Hide versions", ">Single<", ">Compare<", "Resolved", "Comment on the version", "Shift+click", "shiftKey", "Compared",   # 0.1.13: no compare
+           'id="pSave"', "Save choice", ">Save<")
 
 
 def _page():
@@ -44,8 +45,7 @@ def test_removed_controls_are_gone_and_the_moved_ones_are_where_asked():
     assert 'id="tSidebar"' in bar and 'id="tInsp"' in bar               # comments toggle: right of the sidebar's bar
     assert bar.index('id="tInsp"') > bar.index('id="tSave"')
     view = html[html.index('<div class="view'):html.index('<div class="grip"')]
-    assert 'class="zoombar"' in view and 'id="zIn"' in view            # zoom on the figure viewer
-    assert ".zoombar { position: absolute; right: 10px; bottom: 10px;" in html
+    assert 'class="figbar zoombar"' in view and 'id="zIn"' in view            # zoom on the figure viewer
     notes = html[html.index('<div class="ins-notes">'):]
     assert notes.index('id="cAll"') < notes.index('id="bMark"') < notes.index('id="regions"')   # Resolved's place
 
@@ -60,9 +60,9 @@ def test_figure_cards_in_order_and_the_caption_folded():
 def test_shortcuts_that_replace_the_buttons_are_listed():
     html = _page()
     keys = html[html.index("<summary>Keyboard shortcuts</summary>"):html.index("Keys do nothing while you type")]
-    for k in ("<kbd>V</kbd>", "<kbd>C</kbd>", "<kbd>M</kbd>", "Shift+click", "stop comparing"):
+    for k in ("<kbd>V</kbd>", "<kbd>C</kbd>", "<kbd>M</kbd>"):
         assert k in keys, k
-    for k in ('k === "v"', 'k === "c"', 'k === "m"', 'k === "escape" && cmp[f.id] != null'):
+    for k in ('k === "v"', 'k === "c"', 'k === "m"', 'k === "escape" && marking'):
         assert k in html, k
 
 

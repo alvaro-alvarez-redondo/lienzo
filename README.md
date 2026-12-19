@@ -7,7 +7,7 @@ user's colours are greyscale until they choose palettes.
 lienzo keeps the engine, a user's style and a work's figures apart. Each figure is a short spec plus a function that
 draws it with matplotlib; every build checks the finished figure for colour-vision safety, contrast and type size at
 print size, pins its data by checksum, and records a revision only when the image changes. A review page shows
-every version of each figure, so a reviewer can compare, comment and choose.
+every version of each figure, so a reviewer can go through its history, comment and choose.
 
 ## Install
 

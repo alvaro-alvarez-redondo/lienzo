@@ -1,4 +1,4 @@
-"""The review page works from the HTML alone. «Save» is an ordinary download of the round file; the sidebar
+"""The review page works from the HTML alone. «Finish round…» is an ordinary download of the round file; the sidebar
 and the main pane scroll on their own; the bars are slimmer; a page still holding the saved comments is not
 rebuilt over."""
 

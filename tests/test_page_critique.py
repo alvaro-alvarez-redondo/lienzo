@@ -4,7 +4,7 @@ Chromium-family browser (as in test_page_rail) with one figure of 28 versions:
   the first screen; now only the title card is above it, the other two below;
 - on a phone the figure comes before its version strip;
 - the version strip went back to its first card at every click, and the version shown (the newest) sat off screen;
-  a compare (Shift+click) keeps the strip where the reviewer scrolled it;
+  a re-render of the same version (marking a region) keeps the strip where the reviewer scrolled it;
 - the narrowed sidebar on a phone was one 40 px column down the screen; now its rows sit side by side;
 - Enter in the name dialog pressed its hidden Cancel (the form's first submit button)."""
 
@@ -43,15 +43,12 @@ setTimeout(() => {
   card.click();
   out.left1 = document.getElementById("versions").scrollLeft;
   out.shownAfter = box(".vcard.shown"); out.stripAfter = box("#versions");
-  // Shift+click (compare) with the shown card scrolled out of view: the strip stays where the reviewer put it
+  // a re-render with the shown card scrolled out of view: the strip stays where the reviewer put it
   const s2 = document.getElementById("versions"); s2.scrollLeft = s2.scrollWidth; out.left2 = s2.scrollLeft;
   const q2 = s2.getBoundingClientRect();
-  const far = [...s2.querySelectorAll(".vcard:not(.shown)")].find((c) => { const b = c.getBoundingClientRect();
-    return b.left >= q2.left && b.right <= q2.right; });
   out.shownOut = (() => { const b = s2.querySelector(".vcard.shown").getBoundingClientRect(); return b.left >= q2.right || b.right <= q2.left; })();
-  far.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+  document.getElementById("bMark").click();
   out.left3 = document.getElementById("versions").scrollLeft;
-  out.compared = !!document.querySelector(".vcard.compared");
   document.body.insertAdjacentHTML("beforeend", `<pre id="geom">${JSON.stringify(out)}</pre>`);
 }, 800);
 </script>"""
@@ -64,7 +61,7 @@ def _page(tmp_path, rail):
     model = json.loads(m.group(2))
     model.update(proposals=[], figures=FIGURES, categories=[{"id": "a", "title": "A"}, {"id": "b", "title": "B"}])
     pre = "<script>" + "".join(f"localStorage.setItem({json.dumps(k)}, {json.dumps(v)});" for k, v in {
-        "tg-review-reviewer": "Test", "tg-review-collapsed": "1" if rail else "0"}.items()) + "</script>"
+        "tg-review-reviewer": "Test", "tg-review-history": "1", "tg-review-collapsed": "1" if rail else "0"}.items()) + "</script>"
     html = html[:m.start()] + m.group(1) + json.dumps(model).replace("</", "<\\/") + m.group(3) + html[m.end():]
     html = html.replace("<body>", "<body>" + pre, 1).replace("</body>", MEASURE + "</body>")
     page = tmp_path / f"critique-{int(rail)}.html"
@@ -94,7 +91,7 @@ def test_the_version_strip_keeps_its_place_and_shows_the_version_shown(tmp_path,
     assert _inside(g["shown"], g["strip"]), g                  # the newest, shown first, is in view
     assert g["left0"] > 0 and g["left1"] == pytest.approx(g["left0"], abs=1), g   # a click no longer resets the strip
     assert _inside(g["shownAfter"], g["stripAfter"]), g
-    assert g["shownOut"] and g["compared"] and g["left3"] == pytest.approx(g["left2"], abs=1), g   # compare keeps the place
+    assert g["shownOut"] and g["left3"] == pytest.approx(g["left2"], abs=1), g   # marking keeps the place
 
 
 @needs_browser

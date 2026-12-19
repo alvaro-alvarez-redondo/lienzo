@@ -17,7 +17,7 @@
   --window: #F5F5F7; --content: #FFFFFF; --field: #FFFFFF;
   --fill: #EBEBEF; --fill-hover: #E0E0E5;
   --separator: #D8D8DD; --separator-strong: #B9B9BF;
-  --bar: rgba(245, 245, 247, .80); --sidebar: rgba(236, 236, 240, .88);
+  --bar: rgba(245, 245, 247, .80); --sidebar: rgba(236, 236, 240, .88); --onfig: rgba(245, 245, 247, .64);
   --accent: #0066CC; --accent-fill: #0071E3; --on-accent: #FFFFFF; --accent-soft: #DDEBFA;
   --red: #C4001A; --red-soft: #FBE3E3; --green: #1B7A35; --green-soft: #E3F5E8;
   --preferred: #9A5B00; --region: #C8321F;
@@ -30,14 +30,14 @@
     --window: #161617; --content: #1F1F21; --field: #262628;
     --fill: #2C2C2F; --fill-hover: #3A3A3E;
     --separator: #38383C; --separator-strong: #54545A;
-    --bar: rgba(22, 22, 23, .80); --sidebar: rgba(30, 30, 32, .90);
+    --bar: rgba(22, 22, 23, .80); --sidebar: rgba(30, 30, 32, .90); --onfig: rgba(22, 22, 23, .68);
     --accent: #5AA9FF; --accent-fill: #0A6FDB; --accent-soft: #1B2C40;
     --red: #FF6B61; --red-soft: #3D2222; --green: #4CD964; --green-soft: #1E3524;
     --preferred: #FFB340; --shadow: none;
   }
 }
 @media (prefers-contrast: more) {
-  :root { --separator: var(--separator-strong); --bar: var(--window); --sidebar: var(--window); }
+  :root { --separator: var(--separator-strong); --bar: var(--window); --sidebar: var(--window); --onfig: var(--window); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
@@ -57,16 +57,11 @@ code, .hex { font-family: var(--mono); font-size: .92em; }
 .eyebrow { font-size: 12px; }
 .hint { font-size: 13px; }
 /* 0.1.12: a tap acts at once (no double-tap zoom delay); a keyboard user can skip the sidebar's rows; inputs of 16 px on
-   a touch screen (smaller ones make iOS zoom the page on focus); a hint for the mouse and one for touch */
+   a touch screen (smaller ones make iOS zoom the page on focus) */
 button, a, select, summary, label, input, textarea { touch-action: manipulation; }
 .skip { position: absolute; left: 8px; top: -60px; z-index: 20; padding: 8px 14px; border-radius: 9px;
         background: var(--accent-fill); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 .skip:focus { top: 4px; }
-.coarse { display: none; }
-@media (pointer: coarse) {
-  .fine { display: none; }
-  .coarse { display: inline; }
-}
 
 /* ---------- controls: 44 px hit targets, one prominent action per area ---------- */
 .btn { font: inherit; font-weight: 500; min-height: 44px; min-width: 44px; padding: 0 14px; display: inline-flex;
@@ -78,7 +73,6 @@ button, a, select, summary, label, input, textarea { touch-action: manipulation;
 .btn.plain:hover { background: var(--fill); }
 .btn.prominent { background: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
 .btn.prominent:hover { filter: brightness(1.08); }
-.btn.tinted { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .btn.destructive { color: var(--red); }
 .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .btn.icon { padding: 0; width: 44px; }
@@ -225,14 +219,26 @@ button.row { width: calc(100% - 12px); border: 0; background: transparent; font:
 .pcard select { width: 100%; }
 details.capcard[open] > summary { margin-bottom: 8px; }
 .maincol > .tcard { margin-bottom: 10px; }
-.zoombar { position: absolute; right: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 2px;
-           padding: 3px; border-radius: 10px; background: var(--bar); border: 1px solid var(--separator);
-           box-shadow: var(--shadow); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.zoombar .btn { min-height: 32px; height: 32px; min-width: 32px; width: 32px; padding: 0; border-radius: 7px; background: transparent; }
-.zoombar .btn:hover { background: var(--fill); }
-.zl { min-width: 48px; text-align: center; font-size: 12px; color: var(--label-2); font-variant-numeric: tabular-nums; }
+/* the two bars on the figure (0.1.13): the history at its left, the zoom at its right. Translucent at rest, so the
+   figure shows through; solid under the pointer, with the keyboard's focus and while a finger is on the figure. Their
+   text keeps 4.5:1 at rest over a white and over a black figure. */
+.figbar { position: absolute; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 2px;
+          padding: 3px; border-radius: 10px; background: var(--onfig); border: 1px solid var(--separator);
+          transition: background .15s, box-shadow .15s; }
+.histbar { left: 10px; }
+.zoombar { right: 10px; }
+.view.touched .figbar { background: var(--window); box-shadow: var(--shadow); }
+.figbar:has(:focus-visible) { background: var(--window); box-shadow: var(--shadow); }
+@media (hover: hover) {
+  .figbar:hover { background: var(--window); box-shadow: var(--shadow); }
+}
+.figbar .btn { min-height: 32px; height: 32px; min-width: 32px; padding: 0; border-radius: 7px; background: transparent; }
+.figbar .btn.icon { width: 32px; }
+.figbar .btn:hover { background: var(--fill); }
+.histbar .btn { padding: 0 10px; font-size: 13px; }
+.zl { min-width: 48px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 .markbtn { margin-top: 8px; }
-.versions { display: flex; gap: 10px; overflow-x: auto; padding: 4px 4px 10px; margin: 0 -4px; }
+.versions { display: flex; gap: 10px; overflow-x: auto; padding: 4px; margin: 8px -4px 0; }
 .vcard { position: relative; flex: 0 0 auto; width: 136px; padding: 6px; border-radius: 11px; border: 1px solid var(--separator);
          background: var(--content); color: var(--label); font: inherit; text-align: left; cursor: pointer; }
 .vcard:hover { border-color: var(--separator-strong); }
@@ -241,11 +247,9 @@ details.capcard[open] > summary { margin-bottom: 8px; }
 .vcard .tag { display: inline-block; font-size: 12px; font-weight: 600; margin-top: 4px; padding: 1px 7px; border-radius: 999px;
               background: var(--accent-soft); color: var(--accent); }
 .vcard.shown { border-color: var(--accent-fill); box-shadow: 0 0 0 2px var(--accent-fill); }
-.vcard.compared { border-color: var(--label-2); box-shadow: 0 0 0 2px var(--label-2); }
 .vcard .star { position: absolute; top: 5px; right: 6px; color: var(--preferred); filter: drop-shadow(0 0 2px var(--content)); }
 .vcard .star.default { opacity: .55; }
-.view { position: relative; display: grid; gap: 12px; }
-.view.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.view { position: relative; }
 .pane { background: var(--content); border: 1px solid var(--separator); border-radius: var(--r); overflow: hidden; min-width: 0; }
 .pane .cap { font-size: 12px; color: var(--label-2); padding: 8px 12px; border-bottom: 1px solid var(--separator);
              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -375,19 +379,16 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
   .sidebar { max-height: 40vh; overscroll-behavior-y: auto; }   /* at the list's end a swipe goes on to the page */
   .content { overflow: visible; }
   .stage { height: auto; min-height: 0; aspect-ratio: 4 / 3; }   /* until sizeStages sets the image's own ratio */
-  .bar { height: auto; flex-wrap: wrap; padding: 6px 10px; row-gap: 4px; }
+  .bar { height: auto; flex-wrap: wrap; padding: 2px 10px; row-gap: 0; }
+  .bar .btn { min-height: 44px; height: 44px; min-width: 44px; }   /* 0.1.13: a finger's size, on this layout only */
+  .bar .btn.icon { width: 44px; }
   .bar .lead { flex-basis: 100%; }
-  /* 0.1.12: the status shares the second row with the name and Save (it had a row of its own: a 103 px bar) */
+  /* 0.1.12: the status shares the second row with the name and Finish round… (it had a row of its own: a 103 px bar) */
   .bar .trail { flex: 1 1 auto; justify-content: flex-end; }
   .bar .states { max-width: none; flex: 1 1 0; }
   .app, .app.rail { grid-template-columns: minmax(0, 1fr); }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--separator); }
   .content { padding: 14px 12px 32px; }
-  .view.two { grid-template-columns: minmax(0, 1fr); }
-  /* the figure before its versions, so it is on the first screen */
-  .maincol { display: flex; flex-direction: column; }
-  .maincol > .versions, .maincol > .hint { order: 1; }
-  .maincol > .versions { margin-top: 10px; }
   /* the narrowed sidebar on a phone (0.1.12): its rows side by side across the width, not one 40 px column down
      a 375 px screen */
   .app.rail .sidenav { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 4px 4px 8px; }
@@ -409,7 +410,7 @@ dialog p { color: var(--label-2); font-size: 13px; margin-bottom: 12px; }
   <div class="trail">
     <div class="states"><span class="status" id="saveState" role="status" aria-live="polite"></span></div>
     <button class="btn plain" id="tName" type="button" title="Change the reviewer's name"></button>
-    <button class="btn prominent" id="tSave" type="button" title="Download the round as a file, mark it finished and start an empty round">Save</button>
+    <button class="btn prominent" id="tSave" type="button" title="Download the round as a file, mark it finished and start an empty round">Finish round…</button>
     <button class="btn plain icon" id="tInsp" type="button" aria-pressed="true" aria-label="Hide the comments (C)" title="Hide the comments (C)" hidden>
       <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="12.25" y1="4" x2="12.25" y2="16" stroke="currentColor" stroke-width="1.5"/></svg>
     </button>
@@ -724,7 +725,7 @@ if (typeof module !== "undefined") module.exports = TG;
 <script>
 "use strict";
 /* The page. Static mode (`lienzo review --static`): manifest embedded above; drafts in this browser (localStorage);
-   «Save» downloads the round («saving» below). Server mode (`lienzo review`): manifest and comments
+   «Finish round…» downloads the round («saving» below). Server mode (`lienzo review`): manifest and comments
    through /api/*. */
 const EMB = JSON.parse(document.getElementById("tg-data").textContent);
 const STATIC = EMB !== null;
@@ -755,16 +756,16 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage refused */ } },
 };
 let M = null, FB = null, items = [], cur = 0, timer = null;
-let sel = {}, cmp = {}, marking = false, Z = { z: 1, px: 0, py: 0 };
+let sel = {}, marking = false, Z = { z: 1, px: 0, py: 0 };
 let memName = "";
 let stripShown = null;                             // figure::version the strip last brought into view
-let stripOpen = store.get("tg-review-strip") !== "0", inspOpen = store.get("tg-review-side") !== "0";
+let stripOpen = store.get("tg-review-history") === "1", inspOpen = store.get("tg-review-side") !== "0";
 const picked = {};                                 // proposal key -> palette role -> selected colour position
 const LSKEY = () => `tg-review-${M.work}-${M.round}`;
-const RKEY = () => `tg-review-round-${M.work}`;     // the round this browser moved on to after a Save
+const RKEY = () => `tg-review-round-${M.work}`;     // the round this browser moved on to after a finished one
 const PKEY = () => `tg-proposal-${M.work}`;         // the proposal last shown ("" is the engine's palettes)
 /* 0.1.9: the sidebar's category filter (the ids on, JSON), the colour proposals folded or not, and the preferred
-   palette (its sidebar key; "" none chosen), each kept in this browser, so they survive a reload and a Save. */
+   palette (its sidebar key; "" none chosen), each kept in this browser, so they survive a reload and a finished round. */
 const CKEY = () => `tg-review-cats-${M.work}`;
 const GKEY = () => `tg-review-palettes-${M.work}`;
 const FKEY = () => `tg-review-palette-${M.work}`;
@@ -781,6 +782,7 @@ const ICON = {
   minus: svgIcon('<path d="M3.5 8h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
   plus: svgIcon('<path d="M3.5 8h9M8 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>', 18),
   chev: `<span class="chev">${svgIcon('<path d="M6 3.5L10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 14)}</span>`,
+  clock: svgIcon('<path d="M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zM8 5v3.2l2.2 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 16),
   fit: svgIcon('<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>', 18),
 };
 function today() {
@@ -841,20 +843,20 @@ function askName(change) {           // at start (no name yet) or from the toolb
 }
 
 /* ---------- saving ----------
-   Static mode: drafts stay in this browser (localStorage) as they are typed; «Save» downloads the round as a JSON file
+   Static mode: drafts stay in this browser (localStorage) as they are typed; «Finish round…» downloads the round as a JSON file
    through the browser's ordinary download (any browser), marks it finished and starts an empty round; data files the
    downloaded file in comments/. Server mode (`lienzo review`): every comment goes to /api/feedback as it is typed. */
 function touched(e) {
   if (e) e.timestamp = TG.now();
   FB.updated = TG.now(); FB.reviewer = reviewer();
   if (store.set(LSKEY(), JSON.stringify(FB))) state("Draft kept in this browser", "ok");
-  else state("This browser keeps no draft: save the round before closing it", "error");
+  else state("This browser keeps no draft: finish the round before closing it", "error");
   clearTimeout(timer);
   timer = setTimeout(() => persist(e), 500);
   renderIndex();
 }
 async function persist(e) {
-  if (STATIC) return ART ? dbDraft() : undefined;  // drafts: localStorage (touched), and the db; the file: «Save»
+  if (STATIC) return ART ? dbDraft() : undefined;  // drafts: localStorage (touched), and the db; the file: «Finish round…»
   if (!e || !e.figure) return;                     // proposal comments exist in static mode only
   try {
     const body = { figure: e.figure, version: e.version, comment: e.comment, status: e.status, reviewer: FB.reviewer };
@@ -889,7 +891,7 @@ async function saveRound() {
   const what = `${n} comment${n === 1 ? "" : "s"} or proposed colour${n === 1 ? "" : "s"}`;
   if (!(await (ART
     ? ask(`Send round ${M.round}?`, `${what} are stored for Claude as ${name}, and the round is marked as finished. Claude files them when you tell it to. An empty round starts.`, "Send")
-    : ask(`Save round ${M.round}?`, `${what} are downloaded as ${name} (your browser's download folder) and the round is marked as finished. An empty round starts.`, "Save")))) return;
+    : ask(`Finish round ${M.round}?`, `${what} are downloaded as ${name} (your browser's download folder) and the round is marked as finished. An empty round starts.`, "Finish round")))) return;
   clearTimeout(timer);
   FB.round_status = "submitted"; FB.submitted = TG.now(); FB.updated = TG.now(); FB.reviewer = reviewer();
   try { if (ART) await dbSend(name, TG.exported(FB, M)); else download(name, JSON.stringify(TG.exported(FB, M), null, 1)); }
@@ -968,8 +970,7 @@ const CUSTOM_TEXT = {
   eyebrow: "Your own combination of palettes · internal evaluation",
   about: "Choose for each palette the published palette that supplies it. A palette with none chosen is drawn in greyscale, the neutral start. Select a colour to comment on it or to propose another one. A colour or palette you change here is changed in Custom itself in the next release, never added as a new palette.",
   changes_note: "",
-  choice_note_custom: "Custom: the palettes chosen and the colours proposed here change Custom itself in the next release.",
-  choice_note_proposal: "The colour proposal chosen on the review page; no figure changed." };
+};
 const customText = (k) => { const t = (M.custom || {})[k]; return t == null ? CUSTOM_TEXT[k] : t; };
 function customProposal() {
   const base = M.proposals[0];
@@ -1123,7 +1124,7 @@ function renderFigure(f, keep) {
   const strip0 = keep && $("versions") && !$("versions").hidden ? $("versions").scrollLeft : null;   // the strip's place, kept on a re-render
   const shownNow = f.id + "::" + sel[f.id], follow = strip0 == null || shownNow !== stripShown;   // a new figure, version or strip
   stripShown = shownNow;
-  const a = vs[sel[f.id]], b = cmp[f.id] != null ? vs[cmp[f.id]] : null;
+  const a = vs[sel[f.id]];
   const ef = TG.effective(FB, f), all = TG.ensure(FB, f.id, "all"), nf = M.figures.indexOf(f);
   /* comments on single versions, written on earlier pages (the page no longer asks for them), kept and listed */
   const vnotes = FB.entries.filter((e) => e.figure === f.id && e.version !== "all" && e.comment.trim());
@@ -1131,19 +1132,20 @@ function renderFigure(f, keep) {
       <h2 class="title" title="${esc(f.short)} · ${esc(f.id)} · ${nf + 1} of ${M.figures.length}">${esc(f.title)}</h2></section>`;
   box.innerHTML = `<div class="work ${inspOpen ? "" : "noinsp"}"><div class="maincol">
     ${inspOpen ? "" : titleCard}
-    <div class="versions" id="versions" ${stripOpen ? "" : "hidden"} aria-label="Versions">${vs.map((v, k) => {
-      const isPref = v.id === ef.id, shown = k === sel[f.id], compared = k === cmp[f.id];
-      return `<button type="button" class="vcard${shown ? " shown" : ""}${compared ? " compared" : ""}" data-k="${k}" aria-pressed="${shown}"
-        title="${esc(v.title || v.label)}">${isPref ? `<span class="star ${ef.source}" role="img" aria-label="Preferred version${ef.source === "default" ? " (default: newest)" : ""}" title="Preferred version${ef.source === "default" ? " (default: newest)" : ""}">${ICON.star(16)}</span>` : ""}
-        <img src="${esc(v.url)}" alt="" loading="lazy"><span class="vl">${esc(v.label)}</span>${shown ? `<span class="tag">Shown</span>` : compared ? `<span class="tag">Compared</span>` : ""}</button>`;
-    }).join("")}</div>
-    ${stripOpen ? `<p class="hint"><span class="fine">Click a version to show it · Shift+click to compare it side by side (again, or Esc, to stop)</span><span class="coarse">Tap a version to show it</span></p>` : ""}
-    <div class="view${b ? " two" : ""}" style="margin-top:10px">${b ? pane(b) : ""}${pane(a)}
-      <div class="zoombar" role="group" aria-label="Zoom">
+    <div class="view" id="view">${pane(a)}
+      <div class="figbar histbar">
+        <button class="btn" id="bHist" type="button" aria-expanded="${stripOpen}" aria-controls="versions" title="${stripOpen ? "Hide" : "Show"} the versions of this figure (V)">${ICON.clock} History</button></div>
+      <div class="figbar zoombar" id="zBar" role="group" aria-label="Zoom">
         <button class="btn icon" id="zOut" type="button" aria-label="Zoom out" title="Zoom out (−)">${ICON.minus}</button>
         <span class="zl" id="zLevel" aria-live="polite" title="Zoom, as a share of the size that fits">100%</span>
         <button class="btn icon" id="zIn" type="button" aria-label="Zoom in" title="Zoom in (+)">${ICON.plus}</button>
         <button class="btn icon" id="zFit" type="button" aria-label="Fit to the window" title="Fit to the window (0)">${ICON.fit}</button></div></div>
+    <div class="versions" id="versions" role="group" ${stripOpen ? "" : "hidden"} aria-label="Versions">${vs.map((v, k) => {
+      const isPref = v.id === ef.id, shown = k === sel[f.id];
+      return `<button type="button" class="vcard${shown ? " shown" : ""}" data-k="${k}" aria-pressed="${shown}"
+        title="${esc(v.title || v.label)}">${isPref ? `<span class="star ${ef.source}" role="img" aria-label="Preferred version${ef.source === "default" ? " (default: newest)" : ""}" title="Preferred version${ef.source === "default" ? " (default: newest)" : ""}">${ICON.star(16)}</span>` : ""}
+        <img src="${esc(v.url)}" alt="" loading="lazy"><span class="vl">${esc(v.label)}</span>${shown ? `<span class="tag">Shown</span>` : ""}</button>`;
+    }).join("")}</div>
   </div>
   <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Width of the comments panel" tabindex="0" title="Drag to resize the comments panel"></div>
   <aside class="inspector" aria-label="The figure and its comments">
@@ -1166,22 +1168,18 @@ function renderFigure(f, keep) {
         <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>previous or next item listed in the sidebar</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></dt><dd>previous or next version</dd>
         <dt><kbd>V</kbd></dt><dd>show or hide the versions</dd>
-        <dt>Shift+click</dt><dd>a version: compare it side by side; again, or <kbd>Esc</kbd>, to stop</dd>
         <dt><kbd>C</kbd></dt><dd>show or hide the comments</dd>
         <dt><kbd>M</kbd></dt><dd>mark a region: drag a rectangle on the figure</dd>
         <dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>zoom in, zoom out, fit; Ctrl+wheel zooms, drag pans</dd>
-        <dt><kbd>Esc</kbd></dt><dd>leave a text box, stop marking a region or stop comparing</dd></dl>
+        <dt><kbd>Esc</kbd></dt><dd>leave a text box or stop marking a region</dd></dl>
         <p class="hint" style="margin-top:8px">Keys do nothing while you type.</p></details>
     </div>
   </aside></div>`;
   box.querySelectorAll(".vcard").forEach((t) => {
-    t.onclick = (ev) => {
-      const k = +t.dataset.k;
-      if (ev.shiftKey) cmp[f.id] = k === cmp[f.id] ? null : k; else sel[f.id] = k;
-      show(cur, true);
-    };
+    t.onclick = () => { sel[f.id] = +t.dataset.k; show(cur, true); };
   });
   setupStrip(strip0, follow);
+  $("bHist").onclick = toggleStrip;
   $("zIn").onclick = () => zoomBy(1.25); $("zOut").onclick = () => zoomBy(0.8); $("zFit").onclick = fit;
   $("bMark").onclick = toggleMark;
   $("capCard").ontoggle = (ev) => { capOpen[f.id] = ev.target.open; };
@@ -1193,8 +1191,9 @@ function renderFigure(f, keep) {
   renderRegions(f);
   setupGrip();
   box.querySelectorAll(".stage").forEach(setupStage);
+  setupFigbars();
   box.querySelectorAll(".layer img").forEach((im) => { if (!im.complete) im.onload = () => { sizeStages(); applyZoom(); }; });
-  sizeStages(); applyZoom();
+  sizeStages(); applyZoom(); drawRegions();
 }
 function pane(v) {
   return `<div class="pane"><div class="cap" title="${esc(v.title || v.label)}">${esc(v.label)}</div>
@@ -1211,7 +1210,7 @@ function bindText(tid, did, fid, vid) {
 /* The version strip (0.1.12): it draws no scroll bar, so a mouse wheel's vertical turn scrolls it sideways (until its
    end, then the page as before); a re-render keeps its place (it had gone back to the first card at every click), and
    the version shown is scrolled into view (the newest, shown first, sat off to the right) when a figure opens or
-   another version is shown, never on other re-renders (compare, marking, a region), which keep the reviewer's place. */
+   another version is shown, never on other re-renders (marking, a region), which keep the reviewer's place. */
 function setupStrip(left, follow) {
   const s = $("versions");
   if (!s || s.hidden) return;
@@ -1230,7 +1229,21 @@ function setupStrip(left, follow) {
   }, { passive: false });
 }
 function toggleMark() { marking = !marking; show(cur, true); }
-function toggleStrip() { stripOpen = !stripOpen; store.set("tg-review-strip", stripOpen ? "1" : "0"); show(cur, true); }
+/* The versions (0.1.13) open in a row below the figure, which gives up that height (sizeStages), and start closed. */
+function toggleStrip() {
+  const focused = document.activeElement === $("bHist");
+  stripOpen = !stripOpen; store.set("tg-review-history", stripOpen ? "1" : "0"); show(cur, true);
+  if (focused) $("bHist").focus({ preventScroll: true });
+  if (stripOpen) $("versions").scrollIntoView({ block: "nearest" });   // a phone's figure can end below the screen
+}
+/* A finger has no hover: while it is on the figure, and shortly after, the bars on it are solid. */
+function setupFigbars() {
+  const v = $("view"); let off = null;
+  v.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType !== "touch") return;
+    v.classList.add("touched"); clearTimeout(off); off = setTimeout(() => v.classList.remove("touched"), 2500);
+  });
+}
 function toggleInspector() { inspOpen = !inspOpen; store.set("tg-review-side", inspOpen ? "1" : "0"); show(cur, true); }
 function setupGrip() {
   const g = $("grip"), w = document.querySelector(".work");
@@ -1288,7 +1301,12 @@ function drawRegions() {
   });
 }
 
-/* ---------- zoom and pan: zoom over «fit», pan in screen pixels, shared by both panes ---------- */
+/* ---------- zoom and pan: zoom over «fit», pan in screen pixels ---------- */
+/* 0.1.13: never below 100 % («fit»), and the figure never leaves the viewer. A wheel event zooms by exp(WHEEL_RATE ×
+   its own pixels), at most WHEEL_MAX of them: a trackpad's many small events add up to a smooth, moderate zoom (each
+   had zoomed by 15 % whatever its size) and one notch of a mouse wheel still gives about 22 %. */
+const ZOOM_MAX = 12, WHEEL_RATE = 0.005, WHEEL_MAX = 40;
+const zoomRange = (z) => Math.max(1, Math.min(ZOOM_MAX, z));
 function geometry(st) {
   const im = st.querySelector("img"), W = st.clientWidth, H = st.clientHeight;
   const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1, s = Math.min(W / nw, H / nh) * Z.z;
@@ -1302,6 +1320,7 @@ function sizeStages() {               // the stage fills the main pane below its
      the stage's own included: the stage grew to the page and the image sat centred in a white band. There the frame
      takes the image's own aspect ratio. */
   const flow = getComputedStyle(c).overflowY === "visible";
+  const s = $("versions"), below = s && !s.hidden ? s.offsetHeight + (parseFloat(getComputedStyle(s).marginTop) || 0) : 0;
   document.querySelectorAll(".stage").forEach((st) => {
     if (flow) {
       const im = st.querySelector("img");
@@ -1311,25 +1330,30 @@ function sizeStages() {               // the stage fills the main pane below its
     }
     st.style.aspectRatio = "";                                  // with a set height it would set the width instead
     const top = st.getBoundingClientRect().top - ct + c.scrollTop;
-    st.style.height = Math.max(300, Math.floor(c.clientHeight - top - pad - 1)) + "px";
+    st.style.height = Math.max(300, Math.floor(c.clientHeight - top - pad - 1 - below)) + "px";
   });
 }
 function applyZoom() {
   document.querySelectorAll(".stage").forEach((st) => {
-    const g = geometry(st);
+    /* centred where it fits, else its edges stay outside; while zoomed, its bottom can rise clear of the bars */
+    const g = geometry(st), bar = Z.z > 1 && $("zBar"), x = Math.max(0, (g.w - g.W) / 2), y = (g.h - g.H) / 2;
+    const clear = bar ? Math.max(0, st.getBoundingClientRect().bottom - bar.getBoundingClientRect().top) : 0;
+    Z.px = Math.max(-x, Math.min(x, Z.px)); Z.py = Math.max(Math.min(0, -y - clear), Math.min(Math.max(0, y), Z.py));
     Object.assign(st.querySelector(".layer").style, { width: g.w + "px", height: g.h + "px",
       left: (g.W - g.w) / 2 + Z.px + "px", top: (g.H - g.h) / 2 + Z.py + "px" });
     st.classList.toggle("zoomed", Z.z > 1.001 && !marking);
   });
   const zl = $("zLevel"); if (zl) zl.textContent = Math.round(Z.z * 100) + "%";     // of «fit»
-  drawRegions();
+}
+let frame = 0;
+function drawSoon() {                 // many events, one drawing per animation frame
+  if (!frame) frame = requestAnimationFrame(() => { frame = 0; applyZoom(); });
 }
 function zoomBy(k, cx, cy) {          // cx, cy: the point kept still, from the stage centre
-  const z2 = Math.max(0.5, Math.min(12, Z.z * k)), r = z2 / Z.z;
+  const z2 = zoomRange(Z.z * k), r = z2 / Z.z;
   cx = cx || 0; cy = cy || 0;
   Z.px = cx - (cx - Z.px) * r; Z.py = cy - (cy - Z.py) * r; Z.z = z2;
-  if (Math.abs(Z.z - 1) < 0.01) Z = { z: 1, px: 0, py: 0 };
-  applyZoom();
+  drawSoon();
 }
 function fit() { Z = { z: 1, px: 0, py: 0 }; applyZoom(); }
 function refit() { setTimeout(() => { sizeStages(); applyZoom(); }, 50); }
@@ -1338,7 +1362,8 @@ function setupStage(st) {
     if (!ev.ctrlKey) return;
     ev.preventDefault();
     const rc = st.getBoundingClientRect();
-    zoomBy(ev.deltaY < 0 ? 1.15 : 1 / 1.15, ev.clientX - rc.left - rc.width / 2, ev.clientY - rc.top - rc.height / 2);
+    const px = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? st.clientHeight : 1);   // lines, pages
+    zoomBy(Math.exp(-WHEEL_RATE * Math.max(-WHEEL_MAX, Math.min(WHEEL_MAX, px))), ev.clientX - rc.left - rc.width / 2, ev.clientY - rc.top - rc.height / 2);
   }, { passive: false });
   st.addEventListener("pointerdown", (ev) => {
     if (ev.button !== 0 || (ev.pointerType === "touch" && !marking)) return;   // a finger scrolls; pinch below
@@ -1348,7 +1373,7 @@ function setupStage(st) {
     if (Z.z <= 1.001) return;
     const x0 = ev.clientX, y0 = ev.clientY, p0 = { ...Z };
     st.setPointerCapture(ev.pointerId); st.classList.add("dragging");
-    st.onpointermove = (e) => { Z.px = p0.px + e.clientX - x0; Z.py = p0.py + e.clientY - y0; applyZoom(); };
+    st.onpointermove = (e) => { Z.px = p0.px + e.clientX - x0; Z.py = p0.py + e.clientY - y0; drawSoon(); };
     st.onpointerup = () => { st.classList.remove("dragging"); st.onpointermove = null; st.onpointerup = null; };
   });
   /* two fingers zoom and pan the figure; a one-finger move is never cancelled, so it scrolls the page. */
@@ -1362,11 +1387,11 @@ function setupStage(st) {
   st.addEventListener("touchmove", (ev) => {
     if (!P || ev.touches.length !== 2) return;
     if (ev.cancelable) ev.preventDefault();
-    const z2 = Math.max(0.5, Math.min(12, P.z.z * gap(ev.touches) / P.d)), r = z2 / P.z.z, c = mid(ev.touches);
+    const z2 = zoomRange(P.z.z * gap(ev.touches) / P.d), r = z2 / P.z.z, c = mid(ev.touches);
     Z = { z: z2, px: c.x - (P.c.x - P.z.px) * r, py: c.y - (P.c.y - P.z.py) * r };
-    applyZoom();
+    drawSoon();
   }, { passive: false });
-  const end = (ev) => { if (P && ev.touches.length < 2) { P = null; if (Math.abs(Z.z - 1) < 0.03) fit(); } };
+  const end = (ev) => { if (P && ev.touches.length < 2) { P = null; if (Z.z < 1.03) fit(); } };
   st.addEventListener("touchend", end); st.addEventListener("touchcancel", end);
 }
 function startRegion(st, ev) {
@@ -1415,9 +1440,7 @@ function renderProposal(it) {
       <div class="prow">${cu && !p.checks.length ? "" : `<span class="badge ${bad ? "fail" : "pass"}">${bad ? `${bad} of ${n} checks fail` : `All ${n} checks pass`}</span>`}
         <span class="spacer"></span>
         <button class="btn" type="button" id="pPref" aria-pressed="${PREF === key}" title="${PREF === key ? "Your preferred palette: shown first in every figure; click to unset it" : "Show this palette first in every figure, at once; kept in this browser and saved with the round"}">${ICON.star(14)} Preferred palette</button>
-        <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"} title="Open the engine's own palettes; nothing is changed">Show engine palettes</button>
-        <button class="btn tinted" type="button" id="pSave" title="${ART ? "Store this choice and its comments for Claude" : "Download this choice and its comments as a JSON file"}">Save choice</button></div>
-      <p class="status" id="pState" role="status" aria-live="polite"></p>
+        <button class="btn" type="button" id="pRestore"${p.key && M.proposals.length ? "" : " disabled"} title="Open the engine's own palettes; nothing is changed">Show engine palettes</button></div>
       ${cu ? `<p class="about">${customText("about")}</p>`
       : `<p class="about">${esc(M.proposal_about || "Each proposal is a set of palettes made to work together across every colour role. Select a colour to comment on it or to propose another one; the palette itself never changes. Everything saves with the round.")}</p>`}</div>
     ${p.changes ? `<details class="card"><summary>Colours changed from the palettes you chose · ${p.changes.length}</summary>
@@ -1468,13 +1491,12 @@ function renderProposal(it) {
     const open = $("exopen-" + ri);
     if (open) open.onclick = () => {
       const k = figureItem(s.value), f = items[k].f, vi = f.versions.findIndex((v) => v.id === (p.version || f.newest));
-      if (vi >= 0) { sel[f.id] = vi; cmp[f.id] = null; }
+      if (vi >= 0) sel[f.id] = vi;
       show(k);
     };
     drawExample(it, ri);
   });
   $("pRestore").onclick = () => show(items.findIndex((x) => x.type === "proposal" && !x.p.key));
-  $("pSave").onclick = () => saveChoice(p);
   $("pPref").onclick = () => setPreferredPalette(PREF === key ? null : key);
 }
 
@@ -1641,20 +1663,6 @@ function marks(it, ri) {             // the dots on commented colours, proposed 
     <span class="txt">${esc(x.x.comment)}</span></li>`).join("");
   ul.querySelectorAll(".go").forEach((b) => { b.onclick = () => document.querySelector(`#pal-${ri} .well[data-pos="${b.dataset.pos}"]`).click(); });
 }
-async function saveChoice(p) {      // the chosen proposal and its comments, downloaded
-  const key = pkeyOf(p), out = $("pState"), name = `palettes-${stamp()}-${TG.slug(reviewer())}.json`;
-  /* Custom also names the proposal each palette comes from, and carries what was said in those proposals'
-     panels about the palettes it takes (their proposed colours shape it). */
-  const takes = (c) => c.proposal === key || (!!p.custom && p.roles.some((r) => r.from === c.proposal && r.role === c.palette));
-  const body = { kind: "proposal_choice", format: TG.FORMAT, work: M.work, engine_release: M.engine,
-    created: TG.now(), reviewer: reviewer(), note: customText(p.custom ? "choice_note_custom" : "choice_note_proposal"),
-    proposal: key, name: p.name, roles: p.roles, checks: p.checks,
-    ...(p.custom ? { selections: Object.fromEntries(p.roles.map((r) => [r.role, { proposal: r.from, name: r.from_name }])) } : {}),
-    proposal_comments: FB.proposal_comments.filter((c) => takes(c) && (c.comment.trim() || c.new_hex)) };
-  if (!ART) { download(name, JSON.stringify(body, null, 1)); out.textContent = `Downloaded ${name}`; out.className = "status ok"; return; }
-  try { await dbSend(name, body); out.textContent = `Stored for Claude as ${name}`; out.className = "status ok"; }
-  catch (err) { out.textContent = `Not stored (${err.code || err.message})`; out.className = "status error"; }
-}
 
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown", (ev) => {
@@ -1676,7 +1684,6 @@ document.addEventListener("keydown", (ev) => {
   else if (k === "c") go(toggleInspector);
   else if (k === "m") go(toggleMark);
   else if (k === "escape" && marking) go(() => { marking = false; show(cur, true); });
-  else if (k === "escape" && cmp[f.id] != null) go(() => { cmp[f.id] = null; show(cur, true); });
 });
 
 /* ---------- start ---------- */
@@ -1704,7 +1711,7 @@ document.addEventListener("keydown", (ev) => {
   if (STATIC) {
     let r = store.get(RKEY());
     for (const w of before) { const x = store.get(`tg-review-round-${w}`); if (x && TG.ROUND_RE.test(x) && (!r || x > r)) r = x; }
-    if (r && TG.ROUND_RE.test(r) && r > M.round) M.round = r;   // moved on by a Save
+    if (r && TG.ROUND_RE.test(r) && r > M.round) M.round = r;   // moved on by a finished round
   }
   let saved = null;
   try { saved = JSON.parse(store.get(LSKEY()) || "null"); } catch (e) { saved = null; }

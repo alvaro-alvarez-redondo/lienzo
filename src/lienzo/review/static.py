@@ -6,19 +6,18 @@
     <dest>/figures/<figure>/<name>.png  copies of every image of the manifest, one folder per figure:
                                         <figure> is the figure id without the work prefix; <name> is `file_name`
                                         (a colour proposal's images among them, compare_variant_palette_<key>)
-    <dest>/comments/                    the reviewers' JSON files (and the proposal tab's `palettes-*.json`); a rebuild
-                                        never touches it
+    <dest>/comments/                    the reviewers' JSON files (and the `palettes-*.json` the proposal tab wrote until
+                                        0.1.12); a rebuild never touches it
 
 Version ids (`r13`, a project's outside images, `compare-…`) stay what comments name; only the files are named by
 the scheme: lower case, `_` only, no dots or version numbers. A rebuild removes only files its own previous run wrote
 (listed in `.lienzo-static.json`), never others.
 
-The page keeps drafts in the browser (localStorage) and in `comments/` through the File System Access API
-(Chrome, Edge). «Save» writes the round there as `submitted` and starts an empty round by the rule of
-`round_for`; without that API it downloads the file instead.
+The page keeps drafts in the browser (localStorage).
 Round files carry `format: 2` and `proposal_comments` (comments on a colour proposal, on each of its
 palettes and on each colour, by position and hex); files without `format` load as they are and are never rewritten.
-«Save» downloads the round as a file through the browser; the reviewer's session files it in `comments/`. A page
+«Finish round…» downloads the round as a file through the browser, as `submitted`, and starts an empty round by the
+rule of `round_for`; the reviewer's session files it in `comments/`. A page
 that still holds comments saved inside it (an older `tg-comments` block) is not overwritten: they are filed first.
 `figures/<figure>/example.js` holds the figure's engine SVG with its colours named by role (`review.examples`),
 which the colour-proposal view redraws beside each palette with that proposal and the reviewer's proposed colours.
@@ -168,7 +167,7 @@ def _no_embedded(page: Path) -> None:
 
 
 def round_for(comments: Path, today: date | None = None) -> str:
-    """The round to build. A round stays open until a reviewer saves it («Save»): the latest round with a
+    """The round to build. A round stays open until a reviewer finishes it («Finish round…»): the latest round with a
     comment file not `submitted` is reused, so a rebuild never hides comments already saved, unless a later
     round was submitted (the reviewer moved on). Otherwise a new round of today: yy_mm_dd plus the next
     free letter, never before a round already submitted today."""
